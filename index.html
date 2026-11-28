@@ -488,7 +488,7 @@ const SHOP=[
  {id:'rocket',cat:'mount',e:'🚀',n:'火箭滑板',p:550,a:'cny',w:2,need:'s10'},
  {id:'none',cat:'rider',e:'🚫',n:'冇騎手',p:0},
  {id:'kid',cat:'rider',e:'🧒',n:'真鐸同學',p:80},
- {id:'tam',cat:'rider',e:'🧑‍🏫',n:'譚主任',p:350,a:'exam1',w:3},
+ {id:'tam',cat:'rider',e:'tam',n:'譚主任',p:350,a:'exam1',w:3},
  {id:'chan',cat:'rider',e:'🤵',n:'陳校長',p:650,a:'easter',w:2,need:'c20'},
  {id:'green',cat:'skin',n:'沙漠綠',c:0x7d8b6a,p:0},
  {id:'orange',cat:'skin',n:'橙色',c:0xff8a3d,p:50},
@@ -854,33 +854,109 @@ const RIDERS={
  sci:{n:'小科學家',top:0x6fa8dc,pants:0x5a6270,hair:0x6b4a2a,hs:'messy',coat:0xf8f8f8,glasses:1},
  chef:{n:'小廚師',top:0xffffff,pants:0x2b2b2b,hair:0x5a3a22,hs:'short',hat:'chef',scarf:0xe63946,dots:1},
  astro:{n:'太空人',top:0xeef1f4,pants:0xeef1f4,hair:0x3a2416,hs:'short',hat:'helmet',panel:0x3d7cc9},
- tam:{n:'譚主任',top:0x17191c,pants:0x101114,hair:0x140f0c,hs:'sweep',shades:1,tee:0x2a3036,zipper:0x3dcdc2,alien:1,ufo:1},
+ tam:{n:'譚主任',top:0x14161a,pants:0x0e1013,hair:0x0c0a08,hs:'sweep',shades:1,tee:0x2c3138,zipper:0x3ee0d2,alien:1,ufo:1},
  chan:{n:'陳校長',top:0xffffff,jacket:0x1b326e,pants:0x14243f,hair:0x14110e,hs:'part',tie:0xd72626,glasses:'rect'},
  knight:{n:'對戰騎士',top:0xaab3bd,pants:0x6b7380,hair:0x333333,hs:'short',hat:'knight',armor:1}};
 Object.entries({kid:{back:'bag',bagc:0x2b4c7e,bt:'鐸'},kidG:{back:'bag',bagc:0xd9486b,bt:'鐸'},pe:{back:'num',bt:'7'},sci:{back:'coat'},chef:{back:'bow'},astro:{back:'pack'},tam:{back:'bag',bagc:0x1b1e22},chan:{back:'suit'},knight:{back:'cape'}}).forEach(([k,v])=>Object.assign(RIDERS[k],v));
-function attachAlien(parent){const a=new THREE.Group(),mint=SM(0x7dcea0),dark=SM(0x4eae7c),eye=SM(0x111111);
-  mesh(SPH,mint,a,0,.1,0,.09,.11,.08);mesh(SPH,mint,a,0,.28,0,.13,.12,.12);
-  [-1,1].forEach(s=>mesh(SPH,eye,a,s*.045,.29,.1,.038,.05,.018));
-  addBox(a,.012,.09,.012,dark,0,.4,0);mesh(SPH,SM(0xb8f5d4),a,0,.46,0,.028,.028,.028);
-  [-1,1].forEach(s=>{const arm=addBox(a,.035,.028,.1,dark,s*.1,.14,.04);arm.rotation.x=-.7;arm.rotation.z=s*.4;});
-  [-1,1].forEach(s=>addBox(a,.035,.05,.035,dark,s*.035,0,.02));
-  a.position.set(-.12,.34,.22);a.rotation.set(.55,.4,.18);parent.add(a);return a;}
-function addBox(p,w,h,d,m,x,y,z){const b=box(w,h,d,m);b.position.set(x,y,z);p.add(b);return b;}
-function attachUfo(parent){const u=new THREE.Group(),hull=SM(0xb7bcc6);
-  const rim=new THREE.MeshStandardMaterial({color:0x2dd4bf,emissive:0x14b8a6,emissiveIntensity:.55,roughness:.45,flatShading:true});
-  const dome=new THREE.MeshStandardMaterial({color:0xe7fff8,emissive:0x99f6e4,emissiveIntensity:.28,roughness:.25,flatShading:true,transparent:true,opacity:.82});
-  mesh(new THREE.CylinderGeometry(.16,.2,.045,8),hull,u,0,0,0);
-  mesh(new THREE.CylinderGeometry(.23,.23,.016,10),rim,u,0,-.012,0);
-  mesh(new THREE.SphereGeometry(.09,8,6,0,Math.PI*2,0,Math.PI/2),dome,u,0,.03,0);
-  const beam=new THREE.Mesh(new THREE.ConeGeometry(.055,.36,6,1,true),new THREE.MeshBasicMaterial({color:0xc6f56a,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide}));
-  beam.rotation.x=Math.PI;beam.position.y=-.16;beam.scale.set(.7,.7,.7);u.add(beam);
-  u.position.set(-.05,1.08,.36);parent.add(u);return u;}
+function attachAlien(parent){const a=new THREE.Group(),mint=SM(0x6ed6a4),lite=SM(0x9cf0c6),dark=SM(0x3eae80),eye=SM(0x111111),hi=SM(0xffffff);
+  const bulb=new THREE.MeshStandardMaterial({color:0xe7fff3,emissive:0xc8ffe4,emissiveIntensity:.5,roughness:.35,flatShading:true});
+  mesh(facet,mint,a,0,.14,0,.125,.135,.115);
+  mesh(facet,lite,a,0,.13,-.075,.075,.085,.045);
+  mesh(facet,mint,a,0,.38,0,.168,.18,.155);
+  [-1,1].forEach(s=>{
+    mesh(facet,eye,a,s*.072,.4,-.115,.06,.09,.034);
+    mesh(facet,hi,a,s*.05,.44,-.145,.016,.02,.01);
+  });
+  const smile=box(.08,.018,.012,dark);smile.position.set(0,.3,-.145);a.add(smile);
+  const ant=new THREE.Mesh(cG('CylinderGeometry',.014,.016,.16,5),dark);ant.position.set(.02,.6,-.02);ant.rotation.z=-.2;ant.castShadow=true;a.add(ant);
+  mesh(facet,bulb,a,0,.7,0,.046,.046,.046);
+  [-1,1].forEach(s=>{const arm=grp(a,s*.12,.18,-.03);arm.rotation.set(1.15,s*.2,s*.95);mesh(cG('CapsuleGeometry',.034,.13,3,6),mint,arm,0,-.07,0);});
+  [-1,1].forEach(s=>mesh(facet,dark,a,s*.06,.03,.04,.042,.032,.05));
+  a.position.set(-.26,.4,.16);a.rotation.set(.08,.95,-.04);parent.add(a);return a;}
+function attachUfo(parent){const u=new THREE.Group();
+  const hull=new THREE.MeshStandardMaterial({color:0xc8cfd8,metalness:.4,roughness:.4,flatShading:true});
+  const rim=new THREE.MeshStandardMaterial({color:0x3ee0d0,emissive:0x14b8a6,emissiveIntensity:.75,roughness:.32,flatShading:true});
+  const dome=new THREE.MeshStandardMaterial({color:0xf3fffb,emissive:0xb6fff0,emissiveIntensity:.22,roughness:.18,flatShading:true,transparent:true,opacity:.88});
+  const under=SM(0x7e8794);
+  mesh(cG('CylinderGeometry',.16,.3,.06,8),hull,u,0,0,0);
+  mesh(cG('CylinderGeometry',.1,.18,.028,8),under,u,0,-.038,0);
+  const ring=new THREE.Mesh(cG('TorusGeometry',.3,.03,5,12),rim);ring.rotation.x=Math.PI/2;ring.position.y=-.008;ring.castShadow=true;u.add(ring);
+  mesh(cG('SphereGeometry',1,8,5,0,6.2832,0,1.5708),dome,u,0,.02,0,.12,.1,.12);
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;mesh(cG('SphereGeometry',1,4,3),rim,u,Math.cos(a)*.3,-.012,Math.sin(a)*.3,.04,.022,.04);}
+  const beamM=new THREE.MeshBasicMaterial({color:0xd6f56a,transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
+  const beam=new THREE.Mesh(cG('ConeGeometry',.2,.7,8,1,true),beamM);beam.rotation.x=Math.PI;beam.position.y=-.4;u.add(beam);
+  const glow=new THREE.Mesh(cG('ConeGeometry',.3,.78,8,1,true),new THREE.MeshBasicMaterial({color:0xecff9a,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}));
+  glow.rotation.x=Math.PI;glow.position.y=-.42;u.add(glow);
+  u.position.set(-.42,1.18,.24);parent.add(u);return u;}
+function tamMesh(){
+  const g=new THREE.Group(),sk=SM(0xf1c29b),jk=SM(0x14161a),pa=SM(0x0e1013),shoe=SM(0x151515),sole=SM(0x3a3a3a),
+    hair=SM(0x0c0a08),tee=SM(0x2c3138),bag=SM(0x1b1e24),bagD=SM(0x101216),
+    zip=new THREE.MeshStandardMaterial({color:0x5eefe0,emissive:0x14998a,emissiveIntensity:.6,roughness:.3,flatShading:true}),
+    lens=new THREE.MeshStandardMaterial({color:0x12151c,emissive:0x1a2a40,emissiveIntensity:.35,metalness:.75,roughness:.14,flatShading:true}),
+    frame=SM(0x07080a),glint=new THREE.MeshStandardMaterial({color:0xd5e2ee,emissive:0x9eb4c8,emissiveIntensity:.25,roughness:.2,flatShading:true});
+  const P=(p,w,h,d,m,x,y,z)=>{const b=box(w,h,d,m);b.position.set(x,y,z);p.add(b);return b;};
+  P(g,.32,.1,.24,pa,0,.02,0);
+  [-1,1].forEach(s=>{
+    const th=grp(g,s*.13,.02,.04);th.rotation.set(.58,s*.08,s*.92);
+    mesh(cG('CapsuleGeometry',.052,.3,4,8),pa,th,0,-.2,0);
+    const kn=grp(th,0,-.38,0);kn.rotation.set(-1.05,0,-s*.62);
+    mesh(cG('CapsuleGeometry',.046,.26,4,8),pa,kn,0,-.16,0);
+    P(kn,.14,.055,.24,shoe,0,-.32,-.05);
+    P(kn,.15,.02,.25,sole,0,-.35,-.05);
+  });
+  const ub=grp(g,0,.08,0);
+  P(ub,.4,.22,.2,jk,0,.44,0);
+  P(ub,.34,.28,.18,jk,0,.2,0);
+  P(ub,.38,.07,.2,jk,0,.05,0);
+  [-1,1].forEach(s=>mesh(facet,jk,ub,s*.2,.52,0,.1,.08,.1));
+  P(ub,.14,.08,.02,tee,0,.54,-.108);
+  P(ub,.08,.4,.014,tee,0,.32,-.104);
+  P(ub,.05,.42,.02,zip,0,.3,-.116);
+  P(ub,.075,.05,.022,SM(0xd5dbe3),0,.5,-.122);
+  [-1,1].forEach(s=>{const c=P(ub,.085,.1,.018,jk,s*.055,.52,-.114);c.rotation.z=s*.5;c.rotation.x=.12;});
+  P(ub,.36,.4,.18,bag,0,.32,.24);
+  P(ub,.32,.065,.19,bagD,0,.52,.24);
+  P(ub,.16,.04,.04,bagD,0,.56,.24);
+  [-1,1].forEach(s=>{const st=P(ub,.04,.2,.045,bagD,s*.14,.52,.06);st.rotation.x=.5;});
+  mesh(cG('CylinderGeometry',.052,.064,.1,6),sk,ub,0,.66,-.02);
+  const hd=grp(ub,0,.84,0);
+  mesh(facet,sk,hd,0,-.02,-.03,.175,.19,.155);
+  [-1,1].forEach(s=>mesh(facet,sk,hd,s*.155,-.03,-.01,.038,.052,.032));
+  P(hd,.04,.046,.036,sk,0,-.02,-.168);
+  P(hd,.055,.012,.01,SM(0xc46a64),0,-.086,-.168);
+  const slope=P(hd,.32,.05,.24,hair,-.02,.145,.02);slope.rotation.set(-.1,.05,.32);
+  const crest=P(hd,.18,.055,.13,hair,-.09,.175,-.03);crest.rotation.set(-.15,.1,.4);
+  const bang=P(hd,.22,.028,.06,hair,-.05,.095,-.15);bang.rotation.set(.12,0,-.4);
+  const lock=P(hd,.06,.12,.05,hair,-.175,.01,-.12);lock.rotation.set(.15,0,.45);
+  P(hd,.3,.16,.075,hair,0,.02,.125);
+  P(hd,.16,.06,.055,hair,-.03,-.04,.14);
+  P(hd,.05,.08,.11,hair,.14,.05,.02);
+  [-1,1].forEach(s=>{
+    const ln=P(hd,.145,.098,.036,lens,s*.076,-.012,-.205);ln.rotation.y=-s*.16;
+    const hi=P(hd,.095,.016,.01,glint,s*.078,.016,-.226);hi.rotation.z=-s*.08;
+  });
+  P(hd,.03,.02,.016,frame,0,-.008,-.222);
+  P(hd,.31,.018,.014,frame,-.01,.044,-.208);
+  [-1,1].forEach(s=>{const t=P(hd,.016,.014,.18,frame,s*.165,-.004,-.1);t.rotation.y=s*.32;});
+  const arms=[-1,1].map(s=>{
+    const sh=grp(ub,s*.23,.48,.02);sh.rotation.set(1.05,s*.08,-s*.22);
+    mesh(cG('CapsuleGeometry',.05,.18,4,8),jk,sh,0,-.13,0);
+    const el=grp(sh,0,-.28,0);el.rotation.x=.42;
+    mesh(cG('CapsuleGeometry',.044,.15,4,8),jk,el,0,-.1,0);
+    mesh(facet,sk,el,0,-.23,0,.058,.05,.055);
+    return sh;
+  });
+  const alien=attachAlien(ub),ufo=attachUfo(g);
+  const tg=tagSprite(RIDERS.tam.n);tg.position.set(.05,1.42,0);g.add(tg);
+  g.userData={arms,ub,cape:null,ufo,alien,armBase:1.05,ufoY:ufo.position.y,alienZ:alien.rotation.z,ubLean:-.2};
+  return g;
+}
 function txtPlane(t,bg,fg,w,h){const c=document.createElement('canvas');c.width=128;c.height=Math.round(128*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font=`900 ${Math.round(c.height*.7)}px "Noto Sans HK",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,c.width/2,c.height/2+2);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,roughness:.9}));}
 const hx=n=>'#'+n.toString(16).padStart(6,'0');
 function tagSprite(t){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(59,70,50,.88)';x.beginPath();if(x.roundRect)x.roundRect(8,8,240,48,24);else x.rect(8,8,240,48);x.fill();x.fillStyle='#fff';x.font='bold 32px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,34);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false}));s.scale.set(1,.25,1);return s;}
-function riderMesh(id){const r=RIDERS[id],g=new THREE.Group(),sk=SM(0xf2c9a0),top=SM(r.top),pa=SM(r.pants),bk=SM(0x1e1e1e),
+function riderMesh(id){if(id==='tam')return tamMesh();const r=RIDERS[id],g=new THREE.Group(),sk=SM(0xf2c9a0),top=SM(r.top),pa=SM(r.pants),bk=SM(0x1e1e1e),
   met=r.armor?new THREE.MeshStandardMaterial({color:r.top,metalness:.65,roughness:.35,flatShading:true}):null,
   out=met||(r.jacket?SM(r.jacket):r.coat?SM(r.coat):top),add=(o,p,x,y,z)=>{o.position.set(x,y,z);p.add(o);return o;},F=-.128;
   add(box(.36,.16,.26,met||pa),g,0,.06,0);
@@ -1016,7 +1092,7 @@ function mountAnim(r=1){
     u.hd.rotation.x=u.hx+Math.sin(ph+.6)*.08*r;u.tl.rotation.x=u.tx-.35*r-.3*a;u.tl.rotation.z=Math.sin(t*(u.W?6:3))*.25;
     if(u.wings){const f=a>.1?.25+Math.sin(t*15)*.75:.45+Math.sin(t*4)*.2*(.3+r);u.wings[0].w.rotation.z=-f;u.wings[1].w.rotation.z=f;u.wings[0].o.rotation.z=-f*.5;u.wings[1].o.rotation.z=f*.5;}
     if(u.ts)u.ts.forEach((s,i)=>{if(i)s.rotation.y=Math.sin(t*3-i*.8)*.18;});}
-  if(riderObj){const s=Math.sin(PS.ph*2),ud=riderObj.userData,t=performance.now()/1000;ud.arms.forEach((a,i)=>a.rotation.x=(ud.armBase||1)+s*.06*(i?1:-1));if(ud.ub)ud.ub.rotation.x=-.12+s*.03;if(ud.cape)ud.cape.rotation.x=-(.2+.25*clamp(ATT/13+(G&&G.on?G.speed/18:0),0,1)+Math.sin(t*6)*.07+PS.air*.3);if(ud.ufo){ud.ufo.position.y=1.08+Math.sin(t*1.7)*.03;ud.ufo.rotation.y=t*.45;}if(ud.alien)ud.alien.rotation.z=.18+Math.sin(t*3)*.08;}}
+  if(riderObj){const s=Math.sin(PS.ph*2),ud=riderObj.userData,t=performance.now()/1000;ud.arms.forEach((a,i)=>a.rotation.x=(ud.armBase||1)+s*.06*(i?1:-1));if(ud.ub)ud.ub.rotation.x=(ud.ubLean==null?-.12:ud.ubLean)+s*.03;if(ud.cape)ud.cape.rotation.x=-(.2+.25*clamp(ATT/13+(G&&G.on?G.speed/18:0),0,1)+Math.sin(t*6)*.07+PS.air*.3);if(ud.ufo){ud.ufo.position.y=(ud.ufoY==null?1.08:ud.ufoY)+Math.sin(t*1.7)*.045;ud.ufo.rotation.y=t*.45;}if(ud.alien){const az=ud.alienZ;ud.alien.rotation.z=(az==null?0.18:az)+Math.sin(t*2.4)*.07;}}}
 const setSkin=()=>dm.color.setHex((SKINS.find(s=>s.id===D.skin)||SKINS[0]).c);
 function applyLook(){D.items=D.items||{};setSkin();setScene(D.scene);setMount();}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
@@ -1345,6 +1421,29 @@ addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'||e.key==='P'){if
 const modal=(t,h,w)=>{const a=$('app'),was=a.classList.contains('wide');a.classList.toggle('wide',!!w);if(was!==!!w)resize();$('mTitle').textContent=t;$('mBody').innerHTML=h;$('modal').classList.remove('hidden');};
 $('mClose').onclick=()=>{$('modal').classList.add('hidden');if($('app').classList.contains('wide')){$('app').classList.remove('wide');resize();}if(ES){ES.close();ES=null;}if(U)renderHome();};
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>({shop:openStore,rec:openRec,teach:openTeach,board:()=>openBoard(D.grade)})[b.dataset.open]());
+function tamIcon(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true" style="display:block">
+  <path d="M5 13 L1.5 24 H15 L11.5 13Z" fill="#d6f56a"/>
+  <ellipse cx="8.2" cy="12" rx="8.2" ry="2.7" fill="#d0d6de"/>
+  <ellipse cx="8.2" cy="13.1" rx="8.8" ry="1.15" fill="#2ad4c4"/>
+  <ellipse cx="8.2" cy="10" rx="3.2" ry="2.15" fill="#f4fffb"/>
+  <circle cx="10.5" cy="33.5" r="6.6" fill="#7ed9aa"/>
+  <ellipse cx="8.3" cy="33" rx="1.55" ry="2.35" fill="#111"/>
+  <ellipse cx="12.6" cy="33" rx="1.55" ry="2.35" fill="#111"/>
+  <circle cx="7.8" cy="32.2" r=".5" fill="#fff"/>
+  <circle cx="12.1" cy="32.2" r=".5" fill="#fff"/>
+  <rect x="9.95" y="25.2" width="1.15" height="3.2" fill="#3eae78"/>
+  <circle cx="10.5" cy="24.6" r="1.25" fill="#e7fff3"/>
+  <path d="M17 36.5h24l-1.4 10H18.4Z" fill="#14161a"/>
+  <rect x="27.6" y="37.2" width="3" height="8.6" rx="1.1" fill="#3ee0d2"/>
+  <ellipse cx="30" cy="22" rx="13" ry="11.5" fill="#0e0c0a"/>
+  <circle cx="30.5" cy="26.5" r="10.2" fill="#f1c29b"/>
+  <path d="M20 20c5-3 15-4 20 1-1 3-4 2-6 0-3-2-8-2-12 1-1.2 1.2-2.6.4-2-2z" fill="#0e0c0a"/>
+  <path d="M36 16c4 1 7 5 6 9-2-1-3.2-4-4.2-6.2-1-2-1.2-3.2-1.8-2.8z" fill="#0e0c0a"/>
+  <rect x="21.2" y="24.6" width="19" height="6.6" rx="1.3" fill="#0c0e14"/>
+  <rect x="22" y="25.5" width="7.6" height="1.45" rx=".4" fill="#c5d4e4"/>
+  <rect x="31.6" y="25.5" width="7.6" height="1.45" rx=".4" fill="#c5d4e4"/>
+  <rect x="29.6" y="26.2" width="2.3" height="2.2" fill="#0c0e14"/>
+</svg>`;}
 const CATS={pack:'🎁 套裝',scene:'🏞️ 場景',mount:'🦄 坐騎',rider:'🧑‍🏫 騎手',skin:'🎨 顏色',item:'🎒 道具',badge:'🏅 徽章'};
 let shopTab='pack';
 const sumP=s=>s.gives.reduce((t,id)=>t+((SHOP.find(x=>x.id===id)||{}).p||0),0);
@@ -1368,7 +1467,7 @@ function openStore(msg=''){
     if(s.cat==='scene'&&TH[s.id])sub=(sub?sub+'<br>':'')+`障礙：${TH[s.id].on}、${TH[s.id].fn}`;
     if(isPack&&open&&!own)sub+=`<br><s>原價 ${sumP(s)}</s> <b class="text-red-500">慳 ${sumP(s)-s.p}</b>`;
     const tier=s.p===0?'':s.p<100?'💚 平價':s.p<300?'💙 中價':s.p<700?'💜 高級':'👑 珍藏';
-    const icon=s.c!=null?`<div class="w-11 h-11 rounded-xl shrink-0" style="background:#${s.c.toString(16).padStart(6,'0')}"></div>`:`<div class="w-11 h-11 rounded-xl shrink-0 bg-[#f3ead8] flex items-center justify-center text-2xl">${s.e}</div>`;
+    const icon=s.id==='tam'?`<div class="w-11 h-11 rounded-xl shrink-0 bg-[#f3ead8] overflow-hidden">${tamIcon()}</div>`:s.c!=null?`<div class="w-11 h-11 rounded-xl shrink-0" style="background:#${s.c.toString(16).padStart(6,'0')}"></div>`:`<div class="w-11 h-11 rounded-xl shrink-0 bg-[#f3ead8] flex items-center justify-center text-2xl">${s.e}</div>`;
     return `<div class="flex items-center gap-3 border rounded-2xl p-2 ${open?'':'opacity-70'}">${icon}<div class="flex-1 min-w-0"><div class="font-bold">${s.n} <span class="text-[10px] font-normal text-gray-400">${tier}</span></div><div class="text-xs text-gray-500">${sub}</div></div>${['scene','mount','rider','skin'].includes(s.cat)?`<button data-pv="${s.id}" aria-label="預覽" class="btn shrink-0 w-10 h-10 rounded-xl bg-sky-100 text-sky-700 text-lg">👀</button>`:''}<button data-buy="${s.id}" class="btn shrink-0 px-3 py-2 rounded-xl font-bold ${cls}">${label}</button></div>`;}).join('')+'</div>';
   modal('🛒 商店',`<div class="mb-2">🪙 你有 <b>${D.coins}</b> 金幣${U&&U.guest?' <span class="text-xs text-amber-700">（訪客買嘅嘢唔會儲存）</span>':''}</div>`+tabs+list+`<div class="text-sm text-center h-5 mt-2 ${msg.startsWith('✅')?'text-emerald-600':'text-red-600'}">${msg}</div><div class="text-xs text-gray-400">新貨會跟住學期陸續上架，記得繼續練習儲金幣！</div>`);
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{shopTab=b.dataset.tab;openStore();});
@@ -1386,7 +1485,7 @@ function openPreview(id){const s=SHOP.find(x=>x.id===id);if(!s)return;
   PV={id,s,prev:{scene:D.scene,mount:D.mount,rider:D.rider,skin:D.skin},spin:.8};
   D[s.cat]=id;applyLook();dino.rotation.y=Math.PI;
   $('modal').classList.add('hidden');$('home').classList.add('hidden');
-  $('pvIcon').innerHTML=s.c!=null?`<div class="w-full h-full rounded-xl" style="background:${hx(s.c)}"></div>`:s.e;
+  $('pvIcon').innerHTML=s.id==='tam'?tamIcon():s.c!=null?`<div class="w-full h-full rounded-xl" style="background:${hx(s.c)}"></div>`:s.e;
   $('pvName').textContent=s.n;
   const own=s.p===0||D.owned.includes(s.id),using=PV.prev[s.cat]===s.id,open=itemOpen(s),need=s.need&&!D.badges.includes(s.need);
   let sub=s.d||'',lab,dis=false;
