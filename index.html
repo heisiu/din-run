@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>恐龍沙漠跑酷</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f4efe6;font-family:"PingFang HK","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#app{position:fixed;inset:0;max-width:520px;margin:0 auto}
+canvas{display:block}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 2px;font-size:.85em}
+.fr span:first-child{border-bottom:2px solid currentColor;padding:0 3px 1px}
+.fr span:last-child{padding-top:1px}
+.scr{position:absolute;inset:0;overflow-y:auto;touch-action:pan-y}
+.btn{transition:transform .08s}.btn:active{transform:scale(.94)}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.rush{position:relative;display:inline-block;transform:skewX(-10deg)}.rush::after{content:'';position:absolute;left:-8%;right:-8%;bottom:-6px;height:5px;border-radius:3px;background:linear-gradient(90deg,transparent,#e9c46a,#f97316,transparent);background-size:200% 100%;animation:rs .7s linear infinite}@keyframes rs{from{background-position:200% 0}to{background-position:0 0}}
+#blur{background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,0) 40%,rgba(255,246,228,.6) 100%),repeating-conic-gradient(from 0deg at 50% 42%,rgba(255,255,255,.22) 0deg 1.2deg,transparent 1.2deg 8deg);-webkit-mask-image:radial-gradient(ellipse at 50% 42%,transparent 35%,#000 85%);mask-image:radial-gradient(ellipse at 50% 42%,transparent 35%,#000 85%)}
+.pop{animation:pp .5s}@keyframes pp{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+html,body{font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif;color:#2d3526}
+.card{background:rgba(255,253,248,.97);border:1px solid #e9dfcb;border-radius:22px;box-shadow:0 12px 32px -14px rgba(45,53,38,.4)}
+.card.pop,#modal>div.pop,#mp .pop{animation:cin .32s ease-out}@keyframes cin{0%{transform:translateY(14px) scale(.97);opacity:0}100%{transform:none;opacity:1}}
+.sec{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:800;color:#5b6650;letter-spacing:.06em;margin-bottom:8px}
+.sec::before{content:'';width:4px;height:14px;border-radius:2px;background:#e9a23b}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.ov{background:rgba(24,29,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#modal>div,#mp>div{max-width:470px;margin-left:auto;margin-right:auto}
+#modal>div{border-radius:24px;padding:18px 18px 20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
+#mTitle{font-size:19px;color:#2d3526}
+#mClose{width:36px;height:36px;border-radius:999px;background:#f3ede1;font-size:15px;color:#3b4632}
+#mBody{font-size:15px;line-height:1.55;color:#2d3526}
+#mBody .border-b,#mp .border-b{border-color:#efe7d8}
+#mBody input,#mBody select{border-color:#e3d8c3;border-radius:10px}
+.scr::-webkit-scrollbar{width:0}
+.btn:disabled{cursor:not-allowed}
+.btn:focus-visible{outline:3px solid #e9a23b;outline-offset:2px}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:#fff;border:1px solid #ece3d2;border-radius:16px;padding:10px 4px;font-weight:800;font-size:13px;color:#3b4632;box-shadow:0 4px 12px -6px rgba(45,53,38,.25)}
+.tile span{font-size:22px;line-height:1}
+#app.wide{max-width:none}#app.wide #modal>div{max-width:1100px}
+.rpt{width:100%;font-size:13px;border-collapse:collapse}.rpt th{font-size:11px;color:#6b7280;font-weight:700;text-align:left;padding:6px 8px;border-bottom:2px solid #efe7d8;white-space:nowrap}.rpt td{padding:7px 8px;white-space:nowrap;vertical-align:middle}
+.primary{background:linear-gradient(180deg,#4a5a3e,#33402b);color:#fff;box-shadow:0 10px 22px -10px rgba(51,64,43,.85),inset 0 -4px 0 rgba(0,0,0,.25)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage" class="absolute inset-0"></div>
+  <div id="blur" class="absolute inset-0 pointer-events-none" style="opacity:0"></div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden absolute top-0 inset-x-0 p-3 pointer-events-none">
+    <div class="flex justify-between items-center text-lg font-bold gap-2">
+      <div id="lives" class="text-xl bg-[#3b4632]/85 rounded-full px-3 py-1 shadow"></div>
+      <div class="bg-[#3b4632]/85 text-white rounded-full px-3 py-1 shadow">⭐ <span id="score">0</span></div>
+      <div class="bg-[#3b4632]/85 text-yellow-200 rounded-full px-3 py-1 shadow">🪙 <span id="gcoin">0</span></div>
+      <button id="bPause" aria-label="暫停" class="btn pointer-events-auto shrink-0 bg-[#3b4632]/85 text-white rounded-full w-10 h-10 shadow flex items-center justify-center text-lg">⏸</button>
+    </div>
+    <div id="streak" class="text-center mt-1 font-bold text-orange-600 h-6 drop-shadow"></div>
+    <div id="qbox" class="hidden pointer-events-auto mt-1 bg-[#fffaf0]/95 rounded-3xl shadow-2xl p-4 text-center border-4 border-[#3b4632]/80">
+      <div class="flex justify-between items-center mb-2 gap-2">
+        <div id="qtag" class="text-xs font-bold text-white bg-[#3b4632] rounded-full px-3 py-1 truncate"></div>
+        <button id="bHint" class="btn shrink-0 text-sm font-bold bg-yellow-300 text-amber-900 rounded-full px-3 py-1 shadow">💡 提示 <span id="hintN"></span></button>
+      </div>
+      <div id="qtext" class="text-4xl font-extrabold text-[#2d3526] py-1"></div>
+      <div id="hintBox" class="hidden text-sm text-amber-900 bg-yellow-100 rounded-xl p-2 mt-2 text-left"></div>
+      <div class="h-2.5 bg-gray-200 rounded-full mt-3 overflow-hidden"><div id="tbar" class="h-full w-full origin-left bg-emerald-500" style="will-change:transform"></div></div>
+    </div>
+    <div id="msg" class="text-center text-3xl font-extrabold mt-4 drop-shadow"></div>
+  </div>
+
+  <!-- Controls -->
+  <div id="ctrl" class="hidden absolute bottom-0 inset-x-0 p-3 pb-5">
+    <div id="ans" class="hidden grid grid-cols-3 gap-2"></div>
+    <div id="jd" class="flex gap-3">
+      <button id="bJump" class="btn flex-1 bg-[#3b4632]/90 text-white text-xl font-bold rounded-full py-4 shadow-xl border-b-4 border-black/30">⬆ 跳</button>
+      <button id="bDuck" class="btn flex-1 bg-[#a0703c]/90 text-white text-xl font-bold rounded-full py-4 shadow-xl border-b-4 border-black/30">⬇ 踎</button>
+    </div>
+    <div class="text-center text-xs text-[#3b4632]/70 mt-1">亦可以喺畫面向上掃（跳）／向下掃（踎）</div>
+  </div>
+
+  <!-- Login -->
+  <div id="login" class="scr p-4" style="background:linear-gradient(to bottom,rgba(244,239,230,0) 0%,rgba(244,239,230,0) 30%,rgba(244,239,230,.9) 50%,rgba(244,239,230,.98) 100%)">
+    <div class="h-[10vh]"></div>
+    <div class="card p-5 pop max-w-[470px] mx-auto">
+      <div class="text-center">
+        <div class="inline-flex items-center gap-2 bg-[#3b4632] text-amber-100 font-bold text-xs tracking-[.3em] rounded-full px-4 py-1.5">🏫 真鐸學校</div>
+        <div><h1 class="rush text-[34px] leading-tight font-black mt-3 text-[#2d3526] tracking-wide" style="text-shadow:2px 2px 0 #f2d48a">🦖 恐龍沙漠跑酷</h1></div>
+        <div class="text-sm font-bold text-[#8a6a2f] tracking-[.25em] mt-2">答啱數學・衝出沙漠</div>
+      </div>
+      <div class="h-px bg-[#ece3d2] my-4"></div>
+      <div class="sec">① 年級</div>
+      <div id="lgG" class="grid grid-cols-6 gap-2"></div>
+      <div class="sec mt-4">② 班別</div>
+      <div id="lgC" class="grid grid-cols-3 gap-2"></div>
+      <div class="sec mt-4">③ 學號</div>
+      <select id="lgN" disabled class="w-full border-2 border-gray-200 rounded-2xl px-3 py-3 text-lg text-center font-bold text-gray-400 bg-slate-50"><option value="">請先選擇年級及班別</option></select>
+      <div id="lgMsg" class="text-sm text-red-600 text-center min-h-[20px] mt-2"></div>
+      <button id="bLogin" disabled class="btn primary w-full text-xl font-extrabold rounded-2xl py-4 tracking-widest disabled:opacity-40">開始跑 ▶</button>
+      <div class="grid grid-cols-3 gap-2 mt-4">
+        <button id="bGuest" class="btn tile"><span>🙋</span>訪客模式</button>
+        <button id="bBoard" class="btn tile"><span>🏆</span>排行榜</button>
+        <button id="bTeach" class="btn tile"><span>👩‍🏫</span>老師後台</button>
+      </div>
+    </div>
+    <div class="text-center text-[11px] text-[#5b6650]/70 mt-3 mb-4">揀好年級、班別同學號，就可以開始</div>
+  </div>
+
+  <!-- Home -->
+  <div id="home" class="scr hidden p-4" style="background:linear-gradient(to bottom,rgba(244,239,230,0) 0%,rgba(244,239,230,0) 28%,rgba(244,239,230,.88) 44%,rgba(244,239,230,.98) 100%)">
+    <div class="max-w-[470px] mx-auto">
+    <div class="card px-4 py-3 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-full bg-[#3b4632] text-white flex items-center justify-center text-xl shrink-0">🦖</div>
+      <div class="flex-1 min-w-0"><div id="who" class="font-extrabold text-[#2d3526] truncate"></div><div id="sync" class="text-[11px] text-[#5b6650] truncate"></div></div>
+      <div class="chip bg-amber-100 text-amber-900 text-sm px-3 py-1">🪙 <b id="hcoin">0</b></div>
+      <button id="bLogout" class="btn shrink-0 text-xs bg-[#f3ead8] text-[#3b4632] font-bold rounded-full px-3 py-1.5">轉換</button>
+    </div>
+    <div class="h-[20vh]"></div>
+    <div id="signBox"></div>
+    <div class="card p-4 mt-3">
+      <div class="sec">今次玩邊個年級</div>
+      <div id="gradeBtns" class="grid grid-cols-6 gap-1.5"></div>
+      <div id="modeTip" class="text-sm mt-2 text-center"></div>
+    </div>
+    <div class="card p-4 mt-3">
+      <button id="tpTogRow" class="btn w-full flex items-center gap-2 text-left"><div class="sec !mb-0 flex-1">課題進度</div><span id="tpSum" class="text-xs text-gray-500 truncate"></span><span id="tpTog" class="chip bg-[#f3ead8] text-[#3b4632] text-xs px-3 py-1 shrink-0">顯示進度 ▼</span></button>
+      <div id="topicList" class="text-sm hidden mt-3"></div>
+    </div>
+    <button id="bStart" class="btn primary w-full mt-4 text-2xl font-extrabold rounded-2xl py-4 tracking-widest">▶ 開始跑！</button>
+    <button id="bMp" class="btn w-full mt-3 bg-gradient-to-r from-sky-500 to-violet-500 text-white text-base font-extrabold rounded-2xl py-3.5 shadow-lg">🤝 連機合作　／　⚔️ 連機對戰</button>
+    <div class="grid grid-cols-4 gap-2 mt-3">
+      <button data-open="board" class="btn tile"><span>🏆</span>排行</button>
+      <button data-open="shop" class="btn tile"><span>🛒</span>商店</button>
+      <button data-open="rec" class="btn tile"><span>📈</span>紀錄</button>
+      <button data-open="teach" class="btn tile"><span>⚙️</span>老師</button>
+    </div>
+    <div class="card p-3 mt-3 mb-6 text-xs text-[#5b6650] leading-relaxed">
+      <div class="font-bold text-[#2d3526] mb-1">🎮 玩法</div>
+      <span id="tipObs">⬆ 跳過仙人掌、⬇ 踎低避開翼龍</span>；去到安全區就點答案。<br>撞到障礙扣一條命，答錯唔扣命。每局有3次 💡 提示（刪走一個錯答案，該題得分減半）。
+    </div>
+    </div>
+  </div>
+
+  <!-- Game over -->
+  <div id="over" class="scr hidden ov p-5 flex items-center">
+    <div class="card p-5 w-full max-w-[440px] mx-auto text-center pop">
+      <div class="text-4xl">🏁</div>
+      <h2 class="text-2xl font-extrabold">完成！</h2>
+      <div id="ovMode" class="text-sm text-gray-500"></div>
+      <div class="grid grid-cols-3 gap-2 my-4">
+        <div class="bg-amber-50 rounded-xl p-2"><div class="text-xs text-gray-500">分數</div><div id="ovScore" class="text-2xl font-bold"></div></div>
+        <div class="bg-emerald-50 rounded-xl p-2"><div class="text-xs text-gray-500">答啱</div><div id="ovCorrect" class="text-2xl font-bold"></div></div>
+        <div class="bg-yellow-50 rounded-xl p-2"><div class="text-xs text-gray-500">金幣</div><div id="ovCoin" class="text-2xl font-bold"></div></div>
+      </div>
+      <div id="ovBest" class="font-bold text-orange-600"></div>
+      <div id="ovBadges" class="mt-2"></div>
+      <div id="ovWrong" class="text-left text-sm mt-3"></div>
+      <div id="subMsg" class="text-xs mt-3"></div>
+      <button id="bSubmit" class="hidden btn w-full mt-2 bg-indigo-600 text-white font-bold rounded-2xl py-3 shadow-md">🔁 再提交一次</button>
+      <div id="ovBtns" class="grid grid-cols-2 gap-2 mt-3">
+        <button id="bAgain" class="btn primary font-bold rounded-2xl py-3">再玩</button>
+        <button id="bHome" class="btn bg-[#f3ead8] text-[#3b4632] font-bold rounded-2xl py-3">返主頁</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mp" class="scr hidden ov p-4"></div>
+
+  <!-- Pause -->
+  <div id="pause" class="scr hidden ov p-5 flex items-center">
+    <div class="card p-5 w-full max-w-[400px] mx-auto text-center pop">
+      <div class="text-4xl">⏸</div>
+      <h2 class="text-2xl font-extrabold mt-1">暫停中</h2>
+      <div id="psInfo" class="text-sm text-gray-500 mt-1"></div>
+      <div class="grid grid-cols-3 gap-2 my-4">
+        <div class="bg-amber-50 rounded-xl p-2"><div class="text-xs text-gray-500">分數</div><div id="psScore" class="text-xl font-bold"></div></div>
+        <div class="bg-emerald-50 rounded-xl p-2"><div class="text-xs text-gray-500">答啱</div><div id="psCorrect" class="text-xl font-bold"></div></div>
+        <div class="bg-rose-50 rounded-xl p-2"><div class="text-xs text-gray-500">生命</div><div id="psLives" class="text-xl font-bold"></div></div>
+      </div>
+      <button id="bResume" class="btn primary w-full text-xl font-extrabold rounded-2xl py-4">▶ 繼續</button>
+      <div class="grid grid-cols-2 gap-2 mt-2">
+        <button id="bRestart" class="btn bg-amber-100 text-amber-900 font-bold rounded-2xl py-3">🔄 重新開始</button>
+        <button id="bQuit" class="btn bg-[#f3ead8] text-[#3b4632] font-bold rounded-2xl py-3">🏠 返主頁</button>
+      </div>
+      <div class="text-[11px] text-gray-400 mt-3">重新開始或者返主頁，今局成績唔會儲存，亦唔會提交</div>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div id="pv" class="hidden absolute inset-0 pointer-events-none">
+    <div class="absolute top-3 inset-x-0 text-center"><span class="chip bg-[#3b4632]/90 text-white text-sm px-4 py-1.5">👀 預覽中・拖動畫面可以轉</span></div>
+    <div class="absolute bottom-0 inset-x-0 p-4">
+      <div class="card p-4 max-w-[470px] mx-auto pointer-events-auto">
+        <div class="flex items-center gap-3"><div id="pvIcon" class="w-12 h-12 rounded-xl shrink-0 bg-[#f3ead8] flex items-center justify-center text-2xl"></div><div class="flex-1 min-w-0"><div id="pvName" class="font-extrabold text-lg"></div><div id="pvSub" class="text-xs text-gray-500"></div></div></div>
+        <div class="grid grid-cols-3 gap-2 mt-3"><button id="pvL" class="btn bg-[#f3ead8] text-[#3b4632] font-bold rounded-xl py-2">⟲ 左轉</button><button id="pvSpin" class="btn bg-[#f3ead8] text-[#3b4632] font-bold rounded-xl py-2">⏸ 停轉</button><button id="pvR" class="btn bg-[#f3ead8] text-[#3b4632] font-bold rounded-xl py-2">右轉 ⟳</button></div>
+        <div class="grid grid-cols-2 gap-2 mt-2"><button id="pvBack" class="btn bg-gray-100 text-gray-700 font-bold rounded-2xl py-3">← 返回商店</button><button id="pvBuy" class="btn primary font-bold rounded-2xl py-3"></button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modal" class="scr hidden ov p-4">
+    <div class="bg-[#fffdf8] mt-6 mb-6 pop">
+      <div class="flex justify-between items-center mb-4 pb-3 border-b border-[#efe7d8]"><h2 id="mTitle" class="font-extrabold"></h2><button id="mClose" class="btn shrink-0">✕</button></div>
+      <div id="mBody"></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'https://esm.sh/three@0.160.0';
+const $=id=>document.getElementById(id);
+if(!window.sayoStorage){const ls=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){return null;}})(),mem={};
+  window.sayoStorage={getItem:async k=>ls?ls.getItem(k):(k in mem?mem[k]:null),setItem:async(k,v)=>{if(ls)ls.setItem(k,String(v));else mem[k]=String(v);},removeItem:async k=>{if(ls)ls.removeItem(k);else delete mem[k];},clear:async()=>{}};}
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), P=a=>a[R(0,a.length-1)];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const fs=(n,d)=>{const g=gcd(n,d);n/=g;d/=g;if(d===1)return ''+n;if(n>d)return Math.floor(n/d)+' '+(n%d)+'/'+d;return n+'/'+d;};
+const mx=(w,n,d)=>(w?w+' ':'')+n+'/'+d;
+const fx=(v,dp)=>String(+(+v).toFixed(dp));
+const html=s=>String(s).replace(/(\d+)\/(\d+)/g,'<span class="fr"><span>$1</span><span>$2</span></span>');
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]];}return a;};
+
+/* ---------- 出題 ---------- */
+function N(q,v,dp=0,suf=''){
+  const st=Math.pow(10,-dp), a=fx(v,dp);
+  let d=[st,-st,10*st,-10*st,2*st,-2*st,5*st];
+  if(v>=100)d.push(100,-100); if(dp>0)d.push(v*9,-v*0.9);
+  const w=[];for(const x of shuf(d)){const s=fx(v+x,dp);if(+s>=0&&s!==a&&!w.includes(s))w.push(s);if(w.length===2)break;}
+  return {q,a:a+suf,w:w.map(s=>s+suf)};
+}
+function F(q,n,d){
+  const a=fs(n,d),w=[];
+  for(const s of shuf([fs(n+1,d),fs(Math.max(1,n-1),d),fs(n,d+1),fs(n+d,d),fs(n,Math.max(2,d-1)),fs(n*2+1,d*2)]))if(s!==a&&!w.includes(s)&&w.length<2)w.push(s);
+  return {q,a,w};
+}
+function cq(n,op,k){let A=0,B=0,m=1,c=0;
+  for(let i=0;i<n;i++){const top=i===n-1;let x,y;
+    if(op==='+'){if(i<k&&!top){x=R(1,9);y=R(Math.max(0,10-x-c),9);}else{const lo=top?1:0;x=R(lo,Math.max(lo,8-c));y=R(lo,Math.max(lo,9-c-x));}c=(x+y+c)>=10?1:0;}
+    else{if(i<k&&!top){x=R(0,8);y=R(Math.min(9,Math.max(0,x-c+1)),9);}else{y=R(top?1:0,top?7:8);x=R(Math.min(9,y+c+(top?1:0)),9);}c=(x-c<y)?1:0;}
+    A+=x*m;B+=y*m;m*=10;}
+  return [A,B,op==='+'?A+B:A-B];
+}
+const AS=(n,op,k,sc=1)=>{const [A,B,C]=cq(n,op,k);return N(`${A*sc} ${op==='+'?'+':'−'} ${B*sc}`,C*sc);};
+const op2=()=>P(['+','-']);
+const pair=()=>P([[2,3],[3,4],[2,5],[3,5],[4,5],[2,7],[3,8]]);
+
+const T=[
+ {g:1,n:'加法（20以內→100以內）',a:'start',w:0,f:l=>{if(l===1){const a=R(1,9);return N(`${a} + ${R(1,10-a)}`.replace(/(\d+) \+ (\d+)/,(m,x,y)=>m),0)&&(()=>{const b=R(1,10-a);return N(`${a} + ${b}`,a+b)})();}if(l===2){const a=R(6,9),b=R(11-a,9);return N(`${a} + ${b}`,a+b);}const a=R(1,6)*10+R(5,9),b=R(1,8-Math.floor(a/10))*10+R(10-a%10,9);return N(`${a} + ${b}`,a+b);}},
+ {g:1,n:'減法（20以內→100以內）',a:'start',w:4,f:l=>{if(l===1){const a=R(3,10),b=R(1,a);return N(`${a} − ${b}`,a-b);}if(l===2){const a=R(11,17),b=R(a%10+1,9);return N(`${a} − ${b}`,a-b);}const a=R(3,9)*10+R(0,7),b=R(1,Math.floor(a/10)-1)*10+R(a%10+1,9);return N(`${a} − ${b}`,a-b);}},
+ {g:2,n:'三位數加減',a:'start',w:0,f:l=>l===1?AS(1,op2(),0,100):l===2?AS(3,op2(),1):{...AS(3,op2(),2),wr:1}},
+ {g:2,n:'乘法（2至9乘數表）',a:'exam1',w:2,f:l=>{const a=l===1?P([2,5,10]):l===2?P([3,4]):R(6,9),b=R(2,9);return N(`${a} × ${b}`,a*b);}},
+ {g:2,n:'除法（2至9）',a:'cny',w:0,f:l=>{const d=l===1?P([2,5]):l===2?P([3,4]):R(6,9),q=R(2,9);return N(`${d*q} ÷ ${d}`,q);}},
+ {g:3,n:'四位數加減',a:'start',w:0,f:l=>{if(l===1)return AS(2,op2(),0,100);if(l===2)return AS(4,op2(),1);if(Math.random()<.4){const A=R(2,9)*1000+R(0,6),B=R(1,Math.floor(A/1000)-1)*1000+R(100,999)+0;return {...N(`${A} − ${B}`,A-B),wr:1};}return {...AS(4,op2(),3),wr:1};}},
+ {g:3,n:'乘法（乘一位數）',a:'start',w:6,f:l=>{const a=l===1?R(1,9)*10:l===2?R(12,49):R(102,999),b=R(2,9);return {...N(`${a} × ${b}`,a*b),wr:l===3};}},
+ {g:3,n:'除法（除以一位數）',a:'exam1',w:2,f:l=>{const d=R(l===1?2:3,9),q=l===1?R(2,9):l===2?R(11,30):R(101,250);return {...N(`${d*q} ÷ ${d}`,q),wr:l===3};}},
+ {g:4,n:'整數乘法',a:'start',w:0,f:l=>{const a=l===3?R(101,499):l===2?R(11,40):R(11,99),b=l===1?R(1,9)*10:l===2?R(11,25):R(12,49);return {...N(`${a} × ${b}`,a*b),wr:l===3};}},
+ {g:4,n:'整數除法',a:'start',w:6,f:l=>{const q=l===1?R(1,9)*100:l===2?R(101,299):R(12,60),d=l===3?R(12,39):R(2,6);return {...N(`${q*d} ÷ ${d}`,q),wr:l===3};}},
+ {g:4,n:'小數加減',a:'exam1',w:2,f:l=>{if(l===1){const x=R(1,8)+R(1,4)/10,y=R(1,5)/10;return N(`${fx(x,1)} + ${fx(y,1)}`,x+y,1);}if(l===2){let x=R(2,8)+R(5,9)/10,y=R(1,6)+R(5,9)/10;if(Math.random()<.5)return N(`${fx(x,1)} + ${fx(y,1)}`,x+y,1);x=R(5,9)+R(1,4)/10;y=R(1,4)+R(5,9)/10;return N(`${fx(x,1)} − ${fx(y,1)}`,x-y,1);}const x=R(3,9),y=R(101,x*100-1)/100;return {...N(`${x} − ${fx(y,2)}`,x-y,2),wr:1};}},
+ {g:4,n:'同分母分數加減',a:'cny',w:0,f:l=>{const d=R(4,12);if(l===1){const a=R(1,d-2),b=R(1,d-1-a);return Math.random()<.5?F(`${a}/${d} + ${b}/${d}`,a+b,d):F(`${a+b}/${d} − ${b}/${d}`,a,d);}if(l===2){const a=R(2,d-1),b=R(d-a+1,d-1);return F(`${a}/${d} + ${b}/${d}`,a+b,d);}const w1=R(2,5),n1=R(1,d-2),w2=R(1,w1-1),n2=R(n1+1,d-1);return {...F(`${mx(w1,n1,d)} − ${mx(w2,n2,d)}`,(w1*d+n1)-(w2*d+n2),d),wr:1};}},
+ {g:4,n:'整數四則混合',a:'easter',w:0,f:l=>{if(l===1){const a=R(5,50),b=R(2,9),c=R(2,9);return N(`${a} + ${b} × ${c}`,a+b*c);}if(l===2){const a=R(2,20),b=R(2,20),c=R(2,9);return N(`(${a} + ${b}) × ${c}`,(a+b)*c);}const a=R(6,15),b=R(4,9),d=R(2,9),q=R(2,9);return N(`${a} × ${b} − ${d*q} ÷ ${d}`,a*b-q);}},
+ {g:5,n:'異分母分數加減',a:'start',w:3,f:l=>{let d1,d2;if(l===1){d1=R(2,5);d2=d1*R(2,3);}else[d1,d2]=shuf(pair());let n1=R(1,d1-1),n2=R(1,d2-1),w1=0,w2=0;if(l===3){w1=R(2,4);w2=R(1,w1-1);}const A=(w1*d1+n1)*d2,B=(w2*d2+n2)*d1,sub=l===3||(Math.random()<.5&&A>B);if(sub&&A<=B){return F(`${mx(w2,n2,d2)} − ${mx(w1,n1,d1)}`.replace(/^0 /,''),B-A,d1*d2);}return {...F(`${mx(w1,n1,d1)} ${sub?'−':'+'} ${mx(w2,n2,d2)}`,sub?A-B:A+B,d1*d2),wr:l===3};}},
+ {g:5,n:'整數除法',a:'start',w:4,f:l=>{const q=l===1?R(101,999):l===2?R(11,40):R(101,300),d=l===1?R(2,9):l===2?R(11,30):R(12,40);return {...N(`${q*d} ÷ ${d}`,q),wr:l===3};}},
+ {g:5,n:'分數乘法',a:'start',w:12,f:l=>{if(l===1){const d=R(3,9),n=R(1,d-1),k=R(2,9);return F(`${n}/${d} × ${k}`,n*k,d);}const d2=R(3,9),n2=R(1,d2-1);if(l===2){const d1=R(2,9),n1=R(1,d1-1);return F(`${n1}/${d1} × ${n2}/${d2}`,n1*n2,d1*d2);}const d1=R(2,6),n1=R(1,d1-1),w=R(1,3);return {...F(`${mx(w,n1,d1)} × ${n2}/${d2}`,(w*d1+n1)*n2,d1*d2),wr:1};}},
+ {g:5,n:'整數四則混合',a:'cny',w:0,f:l=>{if(l===1){const a=R(11,30),b=R(2,9),c=R(10,99);return N(`${a} × ${b} + ${c}`,a*b+c);}if(l===2){const d=R(2,9),s=d*R(3,12),b=R(1,s-1),a=R(s/d+5,99);return N(`${a} − (${b} + ${s-b}) ÷ ${d}`,a-s/d);}const a=R(10,40),b=R(5,30),c=R(2,9),e=R(2,9),q=R(2,20);return {...N(`(${a} + ${b}) × ${c} − ${e*q} ÷ ${e}`,(a+b)*c-q),wr:1};}},
+ {g:6,n:'小數乘法',a:'start',w:0,f:l=>{if(l===1){const a=R(1,9),b=R(2,9);return N(`0.${a} × ${b}`,a*b/10,1);}if(l===2){const a=R(11,59),b=R(11,29);return N(`${fx(a/10,1)} × ${fx(b/10,1)}`,a*b/100,2);}const a=R(101,999),b=R(11,59);return {...N(`${fx(a/100,2)} × ${fx(b/10,1)}`,a*b/1000,3),wr:1};}},
+ {g:6,n:'小數除法',a:'start',w:6,f:l=>{if(l===1){const q=R(11,99),d=R(2,9);return N(`${fx(q*d/10,1)} ÷ ${d}`,q/10,1);}if(l===2){const q=R(2,30),d=P([0.2,0.4,0.5,0.8]);return N(`${fx(q*d,1)} ÷ ${d}`,q);}const q=R(11,99),d=R(11,49);return {...N(`${fx(q*d/100,2)} ÷ ${fx(d/10,1)}`,q/10,1),wr:1};}},
+ {g:6,n:'分數除法',a:'exam1',w:2,f:l=>{if(l===1){const d=R(2,9),n=R(1,d-1),k=R(2,6);return F(`${n}/${d} ÷ ${k}`,n,d*k);}const d2=R(3,9),n2=R(1,d2-1);if(l===2){const d1=R(2,9),n1=R(1,d1-1);return F(`${n1}/${d1} ÷ ${n2}/${d2}`,n1*d2,d1*n2);}const d1=R(2,6),n1=R(1,d1-1),w=R(1,3);return {...F(`${mx(w,n1,d1)} ÷ ${n2}/${d2}`,(w*d1+n1)*d2,d1*n2),wr:1};}},
+ {g:6,n:'百分數（少量）',a:'cny',w:2,f:l=>{if(l===1){const p=P([10,20,50]),b=R(2,20)*10;return N(`${b} 的 ${p}%`,b*p/100);}if(l===2){const p=P([5,15,25,75]),b=R(1,20)*20;return N(`${b} 的 ${p}%`,b*p/100);}const d=P([4,5,8,20,25]),n=R(1,d-1);return N(`${n}/${d} = ?%`,n/d*100,1,'%');}},
+];
+T[0].f=l=>{if(l===1){const a=R(1,9),b=R(1,10-a);return N(`${a} + ${b}`,a+b);}if(l===2){const a=R(6,9),b=R(11-a,9);return N(`${a} + ${b}`,a+b);}const a=R(1,6)*10+R(5,9),b=R(1,8-Math.floor(a/10))*10+R(10-a%10,9);return N(`${a} + ${b}`,a+b);};
+
+/* ---------- P5、P6 按校本教學計劃 ---------- */
+const old6=n=>T.find(t=>t.g===6&&t.n===n).f;
+const oMul=old6('小數乘法'),oDiv=old6('小數除法'),oFdiv=old6('分數除法'),oPct=old6('百分數（少量）');
+for(let i=T.length-1;i>=0;i--){const t=T[i];if(t.g===6||(t.g===5&&(t.n==='整數除法'||t.n==='整數四則混合')))T.splice(i,1);}
+const dps=v=>{const s=String(+(+v).toFixed(6));return s.includes('.')?s.split('.')[1].length:0;};
+const ND=(q,v)=>N(q,v,dps(v));
+const SH=(q,v)=>({q,a:fx(v,6),w:shuf([fx(v*10,6),fx(v/10,6),fx(v*100,6)]).slice(0,2)});
+const shiftQ=div=>{const x=R(101,9999)/100,m=P([10,100,1000,0.1,0.01,0.001]);return SH(`${fx(x,2)} ${div?'÷':'×'} ${m}`,div?x/m:x*m);};
+T.push(
+ {g:5,n:'分數除法',a:'exam1',w:3,f:oFdiv},
+ {g:5,n:'分數四則混合',a:'cny',w:2,f:l=>{if(l===1){const d=R(3,9),a=R(1,d-1),b=R(1,d-1),k=R(2,4);return F(`${a}/${d} + ${b}/${d} × ${k}`,a+b*k,d);}if(l===2){const[d1,d2]=shuf(pair()),a=R(1,d1-1),b=R(1,d2-1),k=R(2,6);return F(`(${a}/${d1} + ${b}/${d2}) × ${k}`,(a*d2+b*d1)*k,d1*d2);}const b=R(2,6),d=R(2,6),f=R(2,6),a=R(1,b-1),c=R(1,d-1),e=R(1,f-1);return {...F(`${a}/${b} × ${c}/${d} + ${e}/${f}`,a*c*f+e*b*d,b*d*f),wr:1};}},
+ {g:5,n:'小數乘法（包括有趣的乘法）',a:'easter',w:0,f:l=>{if(l===1)return shiftQ(false);if(l===2){const x=R(11,99)/10,k=R(2,9);return ND(`${fx(x,1)} × ${k}`,x*k);}return oMul(Math.random()<.5?2:3);}},
+ {g:6,n:'小數除法（包括有趣的除法）',a:'start',w:0,f:l=>{if(l===1)return Math.random()<.5?shiftQ(true):oDiv(1);if(l===2){if(Math.random()<.5){const d=P([2,4,5,8]);let n=R(d+1,9*d);if(n%d===0)n++;return ND(`${n} ÷ ${d}`,n/d);}return oDiv(2);}return oDiv(3);}},
+ {g:6,n:'小數四則混合',a:'start',w:5,f:l=>{if(l===1){const a=R(11,99)/10,b=R(2,9)/10,c=R(2,9);return ND(`${fx(a,1)} + ${fx(b,1)} × ${c}`,a+b*c);}if(l===2){const a=R(11,49)/10,b=R(11,49)/10,c=R(2,9);return ND(`(${fx(a,1)} + ${fx(b,1)}) × ${c}`,(a+b)*c);}const a=R(20,60)/10,b=R(11,30)/10,d=P([0.2,0.5]),q=R(1,2);return {...ND(`${fx(a,1)} × ${fx(b,1)} − ${fx(q*d,1)} ÷ ${d}`,a*b-q),wr:1};}},
+ {g:6,n:'小數和分數互化',a:'start',w:7,f:l=>{const d=l===1?P([2,4,5,10]):l===2?P([8,20,25,50]):P([8,40,125]);let n=R(1,d-1);while(l>1&&gcd(n,d)!==1)n=R(1,d-1);const w=l===3&&Math.random()<.5?R(1,4):0,v=w+n/d;if(Math.random()<.5)return ND(`${mx(w,n,d)} = ?（小數）`,v);return F(`${fx(v,3)} = ?（分數）`,w*d+n,d);}},
+ {g:6,n:'百分數和分數、小數互化',a:'start',w:12,f:l=>{if(l===1){if(Math.random()<.5){const p=P([10,20,25,50,75]);return F(`${p}% = ?（分數）`,p,100);}const d=P([2,4,5,10,20]),n=R(1,d-1);return N(`${n}/${d} = ?%`,n/d*100,0,'%');}if(l===2){const p=R(1,99);return Math.random()<.5?ND(`${p}% = ?（小數）`,p/100):N(`${fx(p/100,2)} = ?%`,p,0,'%');}return oPct(3);}},
+ {g:6,n:'百分數的應用',a:'exam1',w:3,f:l=>{if(l===1){const p=P([10,20,25,50]),b=R(2,20)*20;return N(`${b} 的 ${p}%`,b*p/100);}if(l===2){const p=P([10,20,25,40,50,75]),b=P([20,40,80,200,400]);return N(`${b*p/100} 是 ${b} 的 ?%`,p,0,'%');}const b=R(1,20)*20,p=P([5,10,15,20,25]),up=Math.random()<.5;return {...N(`${b} ${up?'增加':'減少'} ${p}% 後 = ?`,b*(100+(up?p:-p))/100),wr:1};}}
+);
+/* ---------- P3、P4 按校本教學計劃 ---------- */
+const oldF=(g,n)=>T.find(t=>t.g===g&&t.n===n).f;
+const o4mix=oldF(4,'整數四則混合'),o4fr=oldF(4,'同分母分數加減'),o4dec=oldF(4,'小數加減');
+for(let i=T.length-1;i>=0;i--)if(T[i].g===3||T[i].g===4)T.splice(i,1);
+const F3=(q,n,d)=>{const s=(x,y)=>x===y?'1':x+'/'+y;const a=s(n,d),w=[];for(const o of shuf([s(n+1,d),s(Math.max(1,n-1),d),s(n,d+1),s(n,d*2)]))if(o!==a&&!w.includes(o)&&w.length<2)w.push(o);return {q,a,w};};
+T.push(
+ {g:3,n:'乘法（乘一位數）',a:'start',w:3,f:l=>{if(l===1){const a=R(11,40),b=R(2,5);return N(`${a} × ${b}`,a*b);}if(l===2){const a=R(12,99),b=R(3,9);return N(`${a} × ${b}`,a*b);}if(Math.random()<.5){const a=R(2,9),b=R(2,9),c=R(2,5);return N(`${a} × ${b} × ${c}`,a*b*c);}const a=R(102,999),b=R(2,9);return {...N(`${a} × ${b}`,a*b),wr:1};}},
+ {g:3,n:'除法（除以一位數）',a:'start',w:12,f:l=>{if(l===1){const d=R(2,5),q=R(11,Math.floor(99/d));return N(`${q*d} ÷ ${d}`,q);}if(l===2){const d=R(3,9),q=R(Math.ceil(100/d),Math.floor(999/d));return {...N(`${q*d} ÷ ${d}`,q),wr:1};}const b=R(2,5),c=R(2,5),q=R(2,20);return N(`${q*b*c} ÷ ${b} ÷ ${c}`,q);}},
+ {g:3,n:'加減混合（包括括號）',a:'exam1',w:3,f:l=>{if(l===1)return AS(4,op2(),1);if(l===2){const a=R(100,800),b=R(50,500),c=R(50,a+b-50);return N(`${a} + ${b} − ${c}`,a+b-c);}if(Math.random()<.5){const b=R(100,400),c=R(100,400),a=R(b+c+50,1500);return N(`${a} − (${b} + ${c})`,a-b-c);}return {...AS(4,op2(),3),wr:1};}},
+ {g:3,n:'乘加、乘減混合',a:'cny',w:2,f:l=>{const a=R(2,9);if(l===1){const b=R(2,9),c=R(5,50);return N(`${a} × ${b} + ${c}`,a*b+c);}const b=R(11,40);if(l===2){const c=R(1,a*b-1);return N(`${a} × ${b} − ${c}`,a*b-c);}const c=R(2,9),d=R(11,30);if(Math.random()<.5)return N(`${a} × ${b} + ${c} × ${d}`,a*b+c*d);const e=R(1,Math.max(1,Math.floor((a*b-1)/c)));return N(`${a} × ${b} − ${c} × ${e}`,a*b-c*e);}},
+ {g:3,n:'同分母分數加減（結果不大於1）',a:'easter',w:5,f:l=>{const d=R(3,12);if(l===1){const a=R(1,d-1),b=R(1,d-a);return F3(`${a}/${d} + ${b}/${d}`,a+b,d);}if(l===2){const a=R(2,d-1),b=R(1,a-1);return F3(`${a}/${d} − ${b}/${d}`,a-b,d);}const a=R(1,d-1),b=R(1,d-a),c=R(1,a+b-1);return F3(`${a}/${d} + ${b}/${d} − ${c}/${d}`,a+b-c,d);}},
+ {g:4,n:'乘法（乘兩位數）',a:'start',w:0,f:l=>{if(l===1){const a=R(11,99),b=R(1,9)*10;return N(`${a} × ${b}`,a*b);}if(l===2){const a=R(11,40),b=R(11,25);return {...N(`${a} × ${b}`,a*b),wr:1};}const a=R(101,499),b=R(12,49);return {...N(`${a} × ${b}`,a*b),wr:1};}},
+ {g:4,n:'除法（除以兩位數）',a:'start',w:5,f:l=>{if(l===1){const d=R(11,30),q=R(2,Math.floor(99/d));return N(`${q*d} ÷ ${d}`,q);}if(l===2){const d=R(21,99),q=R(Math.ceil(100/d),9);return {...N(`${q*d} ÷ ${d}`,q),wr:1};}const d=R(12,39),q=R(10,Math.floor(999/d));return {...N(`${q*d} ÷ ${d}`,q),wr:1};}},
+ {g:4,n:'倍數和因數',a:'start',w:12,f:l=>{if(l===1){const k=R(3,9),a=k*R(3,12);return {q:`邊個係 ${k} 的倍數?`,a:''+a,w:[''+(a+1),''+(a-1)]};}const g=R(2,9),[x,y]=shuf(pair());if(l===2)return N(`${g*x} 和 ${g*y} 的最大公因數 = ?`,g);return N(`${g*x} 和 ${g*y} 的最小公倍數 = ?`,g*x*y);}},
+ {g:4,n:'四則混合（包括除加、除減、除乘）',a:'exam1',w:3,f:l=>{if(l===3||Math.random()<.4)return o4mix(l);const d=R(2,9),q=R(2,12);if(l===1){const c=R(5,60);return N(`${d*q} ÷ ${d} + ${c}`,q+c);}if(Math.random()<.5){const a=R(q+5,99);return N(`${a} − ${d*q} ÷ ${d}`,a-q);}const b=R(2,9);return N(`${d*q} ÷ ${d} × ${b}`,q*b);}},
+ {g:4,n:'同分母分數加減（包括帶分數）',a:'cny',w:3,f:o4fr},
+ {g:4,n:'小數加減',a:'easter',w:5,f:o4dec}
+);
+/* ---------- P1、P2 按校本教學計劃 ---------- */
+for(let i=T.length-1;i>=0;i--)if(T[i].g===1||T[i].g===2)T.splice(i,1);
+const flip=(a,b,op)=>Math.random()<.5?N(`${a} ${op} ${b}`,a*b):N(`${b} ${op} ${a}`,a*b);
+T.push(
+ {g:1,n:'基本加法（18以內）',a:'start',w:12,f:l=>{if(l===1){const a=R(1,9),b=R(0,10-a);return N(`${a} + ${b}`,a+b);}const a=l===2?R(2,9):R(6,9),b=R(Math.max(2,11-a),Math.min(9,18-a));return N(`${a} + ${b}`,a+b);}},
+ {g:1,n:'基本減法（18以內，包括0）',a:'start',w:13,f:l=>{if(l===1){const a=R(2,10),b=R(0,a);return N(`${a} − ${b}`,a-b);}const a=l===2?R(11,15):R(14,18),b=R(Math.max(a%10+1,2),9);return N(`${a} − ${b}`,a-b);}},
+ {g:1,n:'兩位數加法（包括三個數）',a:'cny',w:1,f:l=>{if(l===1)return AS(2,'+',0);if(l===2)return AS(2,'+',1);const a=R(11,30),b=R(11,30),c=R(10,99-a-b);return N(`${a} + ${b} + ${c}`,a+b+c);}},
+ {g:1,n:'兩位數減法（不退位）',a:'cny',w:3,f:l=>{if(l===1){const a=R(2,9)*10,b=R(1,a/10-1)*10;return N(`${a} − ${b}`,a-b);}return AS(2,'-',0);}},
+ {g:2,n:'三位數加法',a:'start',w:3,f:l=>l===1?AS(3,'+',0):l===2?AS(3,'+',1):{...AS(3,'+',2),wr:1}},
+ {g:2,n:'減法（兩位數退位、三個數）',a:'start',w:5,f:l=>{if(l===1)return AS(2,'-',0);if(l===2)return AS(2,'-',1);const a=R(60,99),b=R(10,30),c=R(10,a-b-1);return N(`${a} − ${b} − ${c}`,a-b-c);}},
+ {g:2,n:'乘法（2、5、10、3、6）',a:'start',w:12,f:l=>{const a=l===1?P([2,5,10]):l===2?P([3,6]):P([2,3,5,6,10]);return flip(a,R(l===3?5:1,10),'×');}},
+ {g:2,n:'乘法（4、8、7、9、1、0）',a:'start',w:15,f:l=>{const a=l===1?P([4,8]):l===2?P([7,9]):P([4,7,8,9,1,0]);return flip(a,R(l===3?5:1,10),'×');}},
+ {g:2,n:'三位數減法（包括兩次退位）',a:'exam1',w:3,f:l=>l===1?AS(3,'-',0):l===2?AS(3,'-',1):{...AS(3,'-',2),wr:1}},
+ {g:2,n:'加減混合（三個數）',a:'cny',w:1,f:l=>{if(l===1){const a=R(20,60),b=R(10,30),c=R(5,a+b-1);return N(`${a} + ${b} − ${c}`,a+b-c);}if(l===2){const a=R(100,500),b=R(10,a-50),c=R(10,300);return N(`${a} − ${b} + ${c}`,a-b+c);}const a=R(300,900),b=R(100,400),c=R(10,a+b-10);return {...N(`${a} + ${b} − ${c}`,a+b-c),wr:1};}},
+ {g:2,n:'除法（2至9）',a:'easter',w:3,f:l=>{const d=l===1?P([2,5,10]):l===2?P([3,4,6]):P([7,8,9]),q=R(1,9);return N(`${d*q} ÷ ${d}`,q);}}
+);
+/* ---------- 概念題及近似值（按最新數範疇） ---------- */
+const I=n=>({s:''+n,v:n});
+const U3=g=>{let r,k=0;do{r=[g(),g(),g()];}while((new Set(r.map(x=>x.v)).size<3||new Set(r.map(x=>x.s)).size<3)&&k++<200);return r;};
+const CMP=(items,big=Math.random()<.5)=>{const s=[...items].sort((a,b)=>a.v-b.v),a=big?s[2]:s[0];return {q:big?'邊個最大？':'邊個最細？',a:a.s,w:s.filter(x=>x!==a).map(x=>x.s)};};
+const ONE=(q,a,bad)=>{a=''+a;const w=[];let k=0;while(w.length<2&&k++<200){const x=''+bad();if(x!==a&&!w.includes(x))w.push(x);}return {q,a,w};};
+const isP=n=>{if(n<2)return false;for(let i=2;i*i<=n;i++)if(n%i===0)return false;return true;};
+const near=(lo,hi,sp)=>{const b=R(lo,hi);return ()=>I(b+R(-sp,sp));};
+const CS=(lo,hi)=>{if(Math.random()<.5)return CMP(U3(()=>I(R(lo,hi))));const e=Math.random()<.5,g=c=>{let x;do x=R(lo,hi);while((x%2===0)!==c);return x;};return ONE(`邊個係${e?'雙':'單'}數？`,g(e),()=>g(!e));};
+const FC=ds=>CMP(U3(()=>{const d=P(ds),n=R(1,d-1);return {s:n+'/'+d,v:n/d};}));
+T.push(
+ {g:1,n:'比較大小及單雙數（20以內）',a:'start',w:1,f:l=>CS(1,l===1?10:20)},
+ {g:1,n:'數的分解和合成（18以內）',a:'start',w:4,f:l=>{const t=l===1?R(2,10):l===2?R(11,13):R(14,18),a=R(1,t-1);return N(`□ + ${t-a} = ${t}，□ = ?`,a);}},
+ {g:1,n:'100以內的數（比較、單雙數）',a:'cny',w:0,f:l=>CS(l===1?21:10,l===3?100:99)},
+ {g:2,n:'三位數（比較、單雙數）',a:'start',w:0,f:l=>l===3?CMP(U3(near(110,980,9))):CS(100,999)},
+ {g:2,n:'四位數（比較、單雙數）',a:'cny',w:0,f:l=>l===3?CMP(U3(near(1100,9800,90))):CS(1000,9999)},
+ {g:3,n:'五位數（比較、單雙數）',a:'start',w:0,f:l=>l===3?CMP(U3(near(11000,98000,900))):CS(10000,99999)},
+ {g:3,n:'分數的比較',a:'easter',w:3,f:l=>{if(Math.random()<.5){const d=R(5,12);return CMP(U3(()=>{const n=R(1,d-1);return {s:n+'/'+d,v:n/d};}));}const n=R(1,4);return CMP(U3(()=>{const d=R(n+1,12);return {s:n+'/'+d,v:n/d};}));}},
+ {g:4,n:'整除性（2、3、5、10）',a:'start',w:9,f:l=>{const k=P([2,3,5,10]),hi=l===1?100:l===2?999:9999;return ONE(`邊個可以被 ${k} 整除？`,k*R(Math.ceil(11/k),Math.floor(hi/k)),()=>{let x;do x=R(11,hi);while(x%k===0);return x;});}},
+ {g:4,n:'質數和合成數',a:'start',w:14,f:l=>{const want=Math.random()<.5,g=c=>{let x;do x=R(4,l===1?30:99);while(isP(x)!==c);return x;};return ONE(`邊個係${want?'質數':'合成數'}？`,g(want),()=>g(!want));}},
+ {g:4,n:'假分數和帶分數互化',a:'cny',w:2,f:l=>{const d=R(2,l===1?6:12);let n;do n=R(d+1,d*5);while(n%d===0||gcd(n,d)!==1);if(Math.random()<.5)return F(`${n}/${d} = ?（帶分數）`,n,d);const w=Math.floor(n/d),r=n%d,a=n+'/'+d,c=[...new Set([(n+1)+'/'+d,(n-1)+'/'+d,(w*r+d)+'/'+d,(w+r)+'/'+d])].filter(x=>x!==a);return {q:`${w} ${r}/${d} = ?（假分數）`,a,w:shuf(c).slice(0,2)};}},
+ {g:4,n:'小數的認識（比較大小）',a:'easter',w:3,f:l=>CMP(U3(()=>{const v=l===1?R(1,99)/10:R(1,999)/100;return {s:fx(v,2),v};}))},
+ {g:5,n:'近似值（四捨五入）',a:'start',w:1,f:l=>{const [k,nm]=P(l===1?[[3,'千'],[4,'萬']]:l===2?[[4,'萬'],[5,'十萬']]:[[6,'百萬'],[7,'千萬'],[8,'億']]),b=10**k,x=R(Math.floor(b*1.1),b*99),a=Math.round(x/b)*b;const nf=v=>Number(v).toLocaleString('en-US');return {q:`${nf(x)} ≈ ?（準確至${nm}位）`,a:nf(a),w:shuf([a+b,a-b,Math.round(x/(b/10))*(b/10)]).filter(v=>v>0&&v!==a).slice(0,2).map(nf)};}},
+ {g:5,n:'分數的比較（異分母）',a:'start',w:2,f:l=>FC(l===1?[2,3,4,5,6]:[3,4,5,6,7,8,9,10,12])},
+ {g:6,n:'比較分數大小（化小數）',a:'start',w:8,f:l=>FC([2,4,5,8,10,20,25])},
+ {g:6,n:'比較百分數、分數和小數',a:'start',w:14,f:l=>CMP(U3(()=>{const d=P([2,4,5,10,20,25]),n=R(1,d-1),v=n/d,t=R(0,2);return {s:t===0?fx(v*100,0)+'%':t===1?fx(v,2):n+'/'+d,v};}))}
+);
+T.sort((a,b)=>a.g-b.g);
+
+/* ---------- 資料 ---------- */
+const DEF_ANCHORS={start:'2026-09-01',exam1:'2027-01-11',cny:'2027-02-15',easter:'2027-04-06',exam2:'2027-06-14',cnyW:24,easterW:30};
+const ANAME={start:'開學日',exam1:'學段一考試週',cny:'農曆年假完結',easter:'復活節假期完結',exam2:'學段二考試週'};
+const newD=()=>({lastSign:'',signStreak:0,mp:{coop:0,battle:0,wins:0,best:0},grade:3,coins:0,skin:'green',scene:'desert',mount:'dino',rider:'none',items:{hint:0,shield:0},owned:['green'],badges:[],hist:[],best:{}});
+let D=newD(),U=null,A={...DEF_ANCHORS};
+const ukey=()=>`dinoRun_P${U.g}${U.c}_${U.no}`;
+const uname=()=>U.test?'🧪 老師測試（唔會儲存）':U.guest?'訪客':`${U.g}${U.c} 班 ${U.no} 號`;
+const save=now=>{if(U&&!U.guest){D.ut=Date.now();window.sayoStorage.setItem(ukey(),JSON.stringify(D)).catch(e=>console.error(e));fbSaveSoon(now);}};
+const FB_DEFAULT='https://din-run-default-rtdb.asia-southeast1.firebasedatabase.app';let FB=FB_DEFAULT;
+const esc=s=>{const d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML;};
+const fk=o=>Array.isArray(o)?o.map(fk):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k.replace(/[.#$\[\]\/]/g,'．'),fk(v)])):o;
+async function fb(path,method='GET',body,q){if(!FB)return null;if(body&&typeof body==='object'&&!Array.isArray(body))body=Object.fromEntries(Object.entries(body).map(([k,v])=>[k,fk(v)]));const r=await fetch(FB.replace(/\/+$/,'')+'/'+path+'.json'+(q?'?'+q:''),{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+const sync=t=>{const s=$('sync');if(s)s.textContent=t;};
+let CLOUD=true;const fbT={};
+const wkKey=()=>'y'+syStart().getFullYear()+'w'+curWeek();
+const flatRuns=o=>Object.values(o||{}).flatMap(v=>v&&v.who!==undefined?[v]:Object.values(v||{})).filter(r=>r&&(+r.t||0)>=(+A.resetAt||0));
+const RC={};const rcClear=()=>{for(const k in RC)delete RC[k];};
+const loadRuns=(p,force)=>{const k=p==='week'?'w':'all',c=RC[k];if(!force&&c&&Date.now()-c.t<6e4)return c.p;const pr=fb(p==='week'?'runs/'+wkKey():'runs').then(flatRuns);RC[k]={t:Date.now(),p:pr};pr.catch(()=>{if(RC[k]&&RC[k].p===pr)delete RC[k];});return pr;};
+let fbPend=null;
+function fbSaveSoon(now){if(!FB||!U||U.guest||!CLOUD)return;const k=ukey(),d=JSON.parse(JSON.stringify(D));clearTimeout(fbT[k]);fbPend={k,d};sync('☁️ 同步中…');
+  const go=()=>{if(fbPend&&fbPend.k===k)fbPend=null;fb('students/'+encodeURIComponent(k),'PUT',d).then(()=>sync('☁️ 已同步到雲端')).catch(e=>{console.error(e);sync('⚠️ 雲端同步失敗，已儲存喺呢部機');});};
+  if(now)go();else fbT[k]=setTimeout(go,1200);}
+function fbFlush(){if(!fbPend||!FB)return;const {k,d}=fbPend;fbPend=null;clearTimeout(fbT[k]);
+  try{fetch(FB.replace(/\/+$/,'')+'/students/'+encodeURIComponent(k)+'.json',{method:'PUT',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(Object.entries(d).map(([a,v])=>[a,fk(v)])))}).catch(e=>console.error(e));}catch(e){console.error(e);}}
+addEventListener('pagehide',fbFlush);
+let BOARD=[];
+const saveBoard=()=>window.sayoStorage.setItem('dinoBoard',JSON.stringify(BOARD)).catch(e=>console.error(e));
+const unlockDate=t=>{const d=new Date((A[t.a]||DEF_ANCHORS[t.a])+'T00:00:00');d.setDate(d.getDate()+t.w*7);return d;};
+const WK={};[
+ [1,'比較大小及單雙數（20以內）',4],[1,'數的分解和合成（18以內）',8],[1,'基本加法（18以內）',10],[1,'基本減法（18以內，包括0）',13],[1,'100以內的數（比較、單雙數）',21],[1,'兩位數加法（包括三個數）',26],[1,'兩位數減法（不退位）',27],
+ [2,'三位數（比較、單雙數）',1],[2,'三位數加法',3],[2,'減法（兩位數退位、三個數）',4],[2,'乘法（2、5、10、3、6）',11],[2,'乘法（4、8、7、9、1、0）',14],[2,'四位數（比較、單雙數）',21],[2,'三位數減法（包括兩次退位）',27],[2,'加減混合（三個數）',29],[2,'除法（2至9）',36],
+ [3,'五位數（比較、單雙數）',2],[3,'乘法（乘一位數）',4],[3,'除法（除以一位數）',13],[3,'加減混合（包括括號）',23],[3,'乘加、乘減混合',27],[3,'分數的比較',35],[3,'同分母分數加減（結果不大於1）',36],
+ [4,'乘法（乘兩位數）',3],[4,'除法（除以兩位數）',6],[4,'整除性（2、3、5、10）',8],[4,'質數和合成數',14],[4,'倍數和因數',16],[4,'四則混合（包括除加、除減、除乘）',25],[4,'假分數和帶分數互化',29],[4,'同分母分數加減（包括帶分數）',33],[4,'小數的認識（比較大小）',38],[4,'小數加減',39],
+ [5,'近似值（四捨五入）',3],[5,'分數的比較（異分母）',4],[5,'異分母分數加減',6],[5,'分數乘法',14],[5,'分數除法',26],[5,'分數四則混合',29],[5,'小數乘法（包括有趣的乘法）',35],
+ [6,'小數除法（包括有趣的除法）',4],[6,'小數四則混合',5],[6,'小數和分數互化',6],[6,'比較分數大小（化小數）',6],[6,'百分數和分數、小數互化',10],[6,'比較百分數、分數和小數',10],[6,'百分數的應用',20]
+].forEach(([g,n,w])=>WK[g+'|'+n]=w);
+const wkOf=t=>WK[t.g+'|'+t.n];
+const syStart=()=>{const d=new Date(),y=d.getMonth()>=8?d.getFullYear():d.getFullYear()-1,s=new Date(y,8,1);s.setDate(s.getDate()-((s.getDay()+6)%7));return s;};
+const curWeek=()=>Math.floor((new Date()-syStart())/864e5/7)+1;
+const adjW=w=>w+(w>24?(+A.cnyW||24)-24:0)+(w>30?(+A.easterW||30)-30:0);
+const topicDate=t=>{const w=wkOf(t);if(w==null)return unlockDate(t);const d=syStart();d.setDate(d.getDate()+(adjW(w)-1)*7);return d;};
+const openTopics=g=>{const all=T.filter(t=>t.g===g),now=new Date(),o=all.filter(t=>(U&&U.test)||g<D.grade||topicDate(t)<=now);return o.length?o:[all[0]];};
+const REV={};let TOPEN=false;
+const revPool=g=>{const ot=openTopics(g),s=REV[g]||[],f=ot.filter(t=>s.includes(t.n));return f.length?f:ot;};
+const TN=['','熱身關','標準關','大師關'];
+function pickTopic(){if(G.mode==='溫習')return P(revPool(G.grade));const ot=openTopics(G.grade);if(U&&U.test)return P(ot);const cw=curWeek();if([11,27,39].map(adjW).includes(cw))return P(ot);
+  const ew=t=>adjW(wkOf(t)??0),rec=ot.filter(t=>cw-ew(t)>=0&&cw-ew(t)<3),t2=adjW(23),term=ot.filter(t=>!rec.includes(t)&&(cw<t2?ew(t)<t2:ew(t)>=t2));
+  if(rec.length&&(Math.random()<.7||!term.length))return P(rec);return P(term.length?term:ot);}
+const SHOP=[
+ {id:'desert',cat:'scene',e:'🏜️',n:'沙漠',p:0,d:'原本嘅沙漠'},
+ {id:'sunset',cat:'scene',e:'🌅',n:'黃昏沙漠',p:120,d:'橙紅色日落'},
+ {id:'oasis',cat:'scene',e:'🌴',n:'綠洲草原',p:200,a:'start',w:10},
+ {id:'snow',cat:'scene',e:'❄️',n:'雪地',p:300,a:'exam1',w:3},
+ {id:'night',cat:'scene',e:'🌙',n:'星空夜跑',p:450,a:'easter',w:0},
+ {id:'dino',cat:'mount',e:'🦖',n:'恐龍',p:0,d:'原本嘅坐騎'},
+ {id:'board',cat:'mount',e:'🛹',n:'滑板',p:250,a:'start',w:11},
+ {id:'rocket',cat:'mount',e:'🚀',n:'火箭滑板',p:550,a:'cny',w:2,need:'s10'},
+ {id:'none',cat:'rider',e:'🚫',n:'冇騎手',p:0},
+ {id:'kid',cat:'rider',e:'🧒',n:'真鐸同學',p:80},
+ {id:'tam',cat:'rider',e:'🧑‍🏫',n:'譚主任',p:350,a:'exam1',w:3},
+ {id:'chan',cat:'rider',e:'🤵',n:'陳校長',p:650,a:'easter',w:2,need:'c20'},
+ {id:'green',cat:'skin',n:'沙漠綠',c:0x7d8b6a,p:0},
+ {id:'orange',cat:'skin',n:'橙色',c:0xff8a3d,p:50},
+ {id:'blue',cat:'skin',n:'藍色',c:0x3d8bff,p:100},
+ {id:'purple',cat:'skin',n:'紫色',c:0x9b5de5,p:200,a:'exam1',w:3},
+ {id:'gold',cat:'skin',n:'金色',c:0xffc300,p:400,a:'easter',w:0},
+ {id:'hint',cat:'item',e:'💡',n:'提示卡',p:30,d:'下一局多1次提示'},
+ {id:'shield',cat:'item',e:'🛡️',n:'護盾',p:40,d:'下一局撞第一下唔扣命'},
+];
+SHOP.push(
+ {id:'dawn',cat:'scene',e:'🌄',n:'清晨沙丘',p:60,d:'淡粉紅晨光'},
+ {id:'canyon',cat:'scene',e:'🏞️',n:'紅石峽谷',p:160,a:'start',w:6},
+ {id:'beach',cat:'scene',e:'🏖️',n:'夏日海灘',p:240,a:'start',w:14},
+ {id:'autumn',cat:'scene',e:'🍂',n:'秋天楓林',p:280,a:'exam1',w:0},
+ {id:'sakura',cat:'scene',e:'🌸',n:'春日櫻花',p:380,a:'cny',w:2},
+ {id:'lava',cat:'scene',e:'🌋',n:'火山熔岩',p:600,a:'easter',w:4,need:'hard'},
+ {id:'space',cat:'scene',e:'🪐',n:'外太空',p:900,a:'exam2',w:-2,need:'c20'},
+ {id:'boardG',cat:'mount',e:'🛹',n:'青蘋果滑板',p:180,a:'start',w:8},
+ {id:'boardP',cat:'mount',e:'🛹',n:'粉紅滑板',p:220,a:'start',w:12},
+ {id:'boardN',cat:'mount',e:'🌈',n:'彩虹滑板',p:420,a:'cny',w:0},
+ {id:'boardK',cat:'mount',e:'🖤',n:'黑武士滑板',p:480,a:'exam1',w:4},
+ {id:'goldR',cat:'mount',e:'👑',n:'黃金火箭',p:950,a:'exam2',w:-1,need:'rich'},
+ {id:'kidG',cat:'rider',e:'👧',n:'真鐸女同學',p:80},
+ {id:'pe',cat:'rider',e:'🏃',n:'運動健將',p:150,a:'start',w:9},
+ {id:'sci',cat:'rider',e:'🧪',n:'小科學家',p:220,a:'start',w:13},
+ {id:'chef',cat:'rider',e:'👨‍🍳',n:'小廚師',p:260,a:'cny',w:1},
+ {id:'astro',cat:'rider',e:'🧑‍🚀',n:'太空人',p:500,a:'easter',w:6},
+ {id:'mint',cat:'skin',n:'薄荷綠',c:0x7fd6b0,p:30},
+ {id:'pink',cat:'skin',n:'粉紅',c:0xf4a6c6,p:60},
+ {id:'sky',cat:'skin',n:'天空藍',c:0x8ecdf0,p:80},
+ {id:'red',cat:'skin',n:'火焰紅',c:0xe63946,p:150,a:'start',w:10},
+ {id:'white',cat:'skin',n:'雪白',c:0xf4f4f0,p:250,a:'exam1',w:0},
+ {id:'black',cat:'skin',n:'黑曜石',c:0x2b2d31,p:320,a:'cny',w:3},
+ {id:'rainbow',cat:'skin',n:'寶石藍綠',c:0x14b8a6,p:550,a:'easter',w:5,need:'s10'},
+ {id:'time',cat:'item',e:'⏱️',n:'加時卡',p:35,d:'下一局每題多5秒'},
+ {id:'double',cat:'item',e:'✨',n:'雙倍金幣卡',p:60,d:'下一局金幣×2'},
+ {id:'starter',cat:'pack',e:'🎁',n:'新手套裝',p:120,gives:['sunset','kid','orange'],d:'黃昏沙漠＋真鐸同學＋橙色'},
+ {id:'cute',cat:'pack',e:'💗',n:'可愛套裝',p:300,a:'start',w:12,gives:['dawn','pink','boardP','kidG'],d:'清晨沙丘＋粉紅＋粉紅滑板＋女同學'},
+ {id:'winter',cat:'pack',e:'⛄',n:'冬日套裝',p:480,a:'exam1',w:3,gives:['snow','white','boardK'],d:'雪地＋雪白＋黑武士滑板'},
+ {id:'spring',cat:'pack',e:'🌸',n:'春日套裝',p:620,a:'cny',w:2,gives:['sakura','boardN','chef','mint'],d:'櫻花＋彩虹滑板＋小廚師＋薄荷綠'},
+ {id:'teacher',cat:'pack',e:'🏫',n:'真鐸師長套裝',p:850,a:'easter',w:2,need:'c20',gives:['tam','chan','night'],d:'譚主任＋陳校長＋星空夜跑'},
+ {id:'galaxy',cat:'pack',e:'🌌',n:'銀河終極套裝',p:1500,a:'exam2',w:-1,need:'rich',gives:['space','goldR','astro','gold'],d:'學期尾大獎：外太空＋黃金火箭＋太空人＋金色'}
+);
+SHOP.push(
+ {id:'aurora',cat:'scene',e:'🌌',n:'極光雪原',p:300,need:'mp1',d:'🤝 連機合作限定'},
+ {id:'boardT',cat:'mount',e:'🛸',n:'拍檔滑板',p:400,need:'team40',d:'🤝 合作高分限定'},
+ {id:'knight',cat:'rider',e:'⚔️',n:'對戰騎士',p:350,need:'win1',d:'⚔️ 對戰冠軍限定'},
+ {id:'champ',cat:'skin',n:'冠軍深紅',c:0xb91c1c,p:500,need:'win5',d:'👑 5次對戰冠軍限定'},
+ {id:'sunrise',cat:'skin',n:'晨曦橙',c:0xfb923c,p:150,need:'sign7',d:'📅 連續簽到7日限定'}
+);
+const OLDM={board:'wolf',boardG:'wolf',boardP:'pinkUni',boardN:'pegasus',boardK:'shadowWolf',rocket:'dragon',goldR:'goldPeg',boardT:'frostWolf'};
+for(let i=SHOP.length-1;i>=0;i--)if(OLDM[SHOP[i].id])SHOP.splice(i,1);
+SHOP.push(
+ {id:'wolf',cat:'mount',e:'🐺',n:'巨狼',p:180,a:'start',w:8,d:'灰色巨狼，跑起嚟條尾會擺'},
+ {id:'pinkUni',cat:'mount',e:'🦄',n:'粉紅獨角獸',p:220,a:'start',w:12,d:'粉紅色鬃毛'},
+ {id:'unicorn',cat:'mount',e:'🦄',n:'獨角獸',p:300,a:'start',w:11,d:'白色身、紫色鬃毛、金色角'},
+ {id:'frostWolf',cat:'mount',e:'🐺',n:'冰霜巨狼',p:400,need:'team40',d:'🤝 合作高分限定・發光藍眼'},
+ {id:'pegasus',cat:'mount',e:'🐴',n:'飛馬',p:420,a:'cny',w:0,d:'有翼，一跳起就拍翼'},
+ {id:'shadowWolf',cat:'mount',e:'🐺',n:'暗夜巨狼',p:480,a:'exam1',w:4,d:'黑色巨狼・紫色眼'},
+ {id:'dragon',cat:'mount',e:'🐉',n:'小飛龍',p:550,a:'cny',w:2,need:'s10',d:'背脊有角刺，會拍翼'},
+ {id:'goldPeg',cat:'mount',e:'👑',n:'黃金飛馬',p:950,a:'exam2',w:-1,need:'rich',d:'學期尾大獎：有角又有翼'}
+);
+const ONAME={'粉紅滑板':'粉紅獨角獸','黑武士滑板':'暗夜巨狼','彩虹滑板':'飛馬','黃金火箭':'黃金飛馬'};
+SHOP.forEach(s=>{if(s.gives)s.gives=s.gives.map(id=>OLDM[id]||id);if(s.d)for(const k in ONAME)s.d=s.d.replace(k,ONAME[k]);});
+SHOP.sort((a,b)=>(a.cat>b.cat?1:a.cat<b.cat?-1:0)||a.p-b.p);
+const SKINS=SHOP.filter(s=>s.cat==='skin');
+const BADGES=[
+ {id:'first',n:'🥚 第一次完成',ok:r=>true},
+ {id:'s5',n:'🔥 連續答啱5題',ok:r=>r.maxStreak>=5},
+ {id:'s10',n:'⚡ 連續答啱10題',ok:r=>r.maxStreak>=10},
+ {id:'c20',n:'🧠 一局答啱20題',ok:r=>r.correct>=20},
+ {id:'hard',n:'💎 答啱筆算題',ok:r=>r.written>0},
+ {id:'chal',n:'🚀 完成挑戰模式',ok:r=>r.mode==='挑戰'},
+ {id:'rich',n:'🪙 累積300金幣',ok:r=>D.coins>=300},
+ {id:'sign7',n:'📅 連續簽到7日',ok:()=>(D.signStreak||0)>=7},
+ {id:'mp1',mp:1,n:'🤝 完成第一次連機合作',ok:()=>((D.mp||{}).coop||0)>=1},
+ {id:'team40',mp:1,n:'🌟 合作一局得40分或以上',ok:()=>((D.mp||{}).best||0)>=40},
+ {id:'win1',mp:1,n:'⚔️ 對戰攞第一',ok:()=>((D.mp||{}).wins||0)>=1},
+ {id:'win5',mp:1,n:'👑 對戰攞5次冠軍',ok:()=>((D.mp||{}).wins||0)>=5},
+];
+let playGrade=3;
+const modeOf=g=>g===D.grade?'本級':g<D.grade?'溫習':'挑戰';
+
+/* ---------- 3D ---------- */
+const stage=$('stage');
+const renderer=new THREE.WebGLRenderer({antialias:true});
+const MOB=/iPad|iPhone|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+renderer.setPixelRatio(Math.min(MOB?1.5:2,devicePixelRatio));stage.appendChild(renderer.domElement);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=MOB?THREE.BasicShadowMap:THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xf1ece2);
+scene.fog=new THREE.Fog(0xf1ece2,18,105);
+const cam=new THREE.PerspectiveCamera(58,1,.1,200);
+cam.position.set(1.7,3.1,6.2);cam.lookAt(.9,1.1,-14);
+const hemi=new THREE.HemisphereLight(0xfffaf3,0xe5dcc8,1.35);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff6e8,1.45);sun.position.set(-7,13,5);sun.castShadow=true;sun.shadow.mapSize.set(MOB?512:1024,MOB?512:1024);sun.shadow.normalBias=.025;
+{const sc=sun.shadow.camera;sc.left=-10;sc.right=10;sc.top=10;sc.bottom=-10;sc.near=1;sc.far=40;}scene.add(sun);
+const L=c=>new THREE.MeshLambertMaterial({color:c});
+const GC=new Map(),CACHED=new Set();
+const cache=(k,f)=>{let v=GC.get(k);if(!v){v=f();GC.set(k,v);CACHED.add(v);}return v;};
+const cG=(type,...a)=>cache(type+':'+a.join(','),()=>new THREE[type](...a));
+const cL=c=>cache('L'+c,()=>L(c));
+const cSM=c=>cache('S'+c,()=>SM(c));
+const box=(w,h,d,m)=>{const b=new THREE.Mesh(cG('BoxGeometry',w,h,d),m);b.castShadow=true;return b;};
+const gg=new THREE.PlaneGeometry(200,300,40,60);{const p=gg.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),ax=Math.abs(x);if(ax>4.5){const f=Math.min(1,(ax-4.5)/4);p.setZ(i,((Math.sin(x*.35)+Math.cos(y*.27))*.14+Math.random()*.05)*f);}}gg.computeVertexNormals();}
+const ground=new THREE.Mesh(gg,new THREE.MeshStandardMaterial({color:0xe7dfcc,roughness:1,flatShading:true}));ground.rotation.x=-Math.PI/2;ground.position.z=-100;ground.receiveShadow=true;scene.add(ground);
+const duneM=new THREE.MeshStandardMaterial({color:0xddd3be,roughness:1,flatShading:true});
+for(let i=0;i<8;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(1,9,5),duneM);d.scale.set(R(9,19),R(2,4),R(6,11));d.position.set((i%2?1:-1)*R(18,45),-1.5,-R(35,85));scene.add(d);}
+const deco=[];
+for(let i=0;i<40;i++){const big=Math.random()<.35;const m=big?cactusMesh(.7):box(R(3,8)/10,R(2,5)/10,R(3,8)/10,L(0xcbb592));
+  m.position.set((Math.random()<.5?-1:1)*R(3,18),big?0:.15,-R(0,80));scene.add(m);deco.push(m);}
+const DUM=new THREE.Object3D(),MK=[],MKN=170,mkIM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),MKN);mkIM.frustumCulled=false;
+{const c1=new THREE.Color(0xb9ad94),c2=new THREE.Color(0xcfc4ab);for(let i=0;i<MKN;i++){const near=i<120;MK.push({x:near?(Math.random()-.5)*(.8+Math.random()*2.4):(Math.random()-.5)*12,z:6-Math.random()*80,r:Math.random()*Math.PI,sx:.04+Math.random()*.1,sz:.06+Math.random()*.14});mkIM.setColorAt(i,near?c1:c2);}}scene.add(mkIM);
+const pathBand=new THREE.Mesh(new THREE.PlaneGeometry(2.6,300),new THREE.MeshStandardMaterial({color:0xdfd5bf,roughness:1}));pathBand.rotation.x=-Math.PI/2;pathBand.position.set(0,.012,-100);pathBand.receiveShadow=true;scene.add(pathBand);
+const pillarM=new THREE.MeshStandardMaterial({color:0x6f7a5c,roughness:1,flatShading:true});
+function pillarMesh(){const g=new THREE.Group();const h=R(95,120)/100,r=.3;
+  const c=new THREE.Mesh(cG('CylinderGeometry',r,r*1.06,h,8),pillarM);c.position.y=h/2;c.castShadow=true;g.add(c);
+  const d=new THREE.Mesh(cG('SphereGeometry',r,8,5,0,Math.PI*2,0,Math.PI/2),pillarM);d.position.y=h;d.castShadow=true;g.add(d);
+  g.position.x=(Math.random()-.5)*.3;return g;}
+function cactusMesh(s=1){const g=new THREE.Group(),m=cL(0x8a9a78);
+  const t=box(.45*s,1.5*s,.45*s,m);t.position.y=.75*s;g.add(t);
+  const a=box(.6*s,.25*s,.25*s,m);a.position.set(.4*s,.8*s,0);g.add(a);const a2=box(.25*s,.5*s,.25*s,m);a2.position.set(.6*s,1.05*s,0);g.add(a2);
+  const b=box(.6*s,.25*s,.25*s,m);b.position.set(-.4*s,.6*s,0);g.add(b);const b2=box(.25*s,.4*s,.25*s,m);b2.position.set(-.6*s,.8*s,0);g.add(b2);return g;}
+const SPH=new THREE.SphereGeometry(1,22,16),CONE=new THREE.ConeGeometry(1,1,12),CAP=(r,l)=>new THREE.CapsuleGeometry(r,l,6,14);
+const mesh=(geo,m,p,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o;};
+const wingGeo=(pts)=>{const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>s.lineTo(p[0],p[1]));const g=new THREE.ShapeGeometry(s);g.rotateX(Math.PI/2);return g;};
+const WIN=wingGeo([[0,.32],[0,-.34],[-.5,-.22],[-.95,-.05],[-.95,.28]]),WOUT=wingGeo([[0,.28],[0,-.05],[-.55,.12],[-1.15,.32],[-.6,.36]]);
+const pB=new THREE.MeshStandardMaterial({color:0x8a7f74,roughness:.8}),pW=new THREE.MeshStandardMaterial({color:0xb3a08c,roughness:.9,side:THREE.DoubleSide}),pK=new THREE.MeshStandardMaterial({color:0xd9a441,roughness:.5});
+function birdMesh(){const g=new THREE.Group();
+  const b=mesh(BCAP,pB,g,0,0,0);b.rotation.x=Math.PI/2;
+  mesh(SPH,pB,g,0,.12,.55,.2,.19,.26);
+  const bk=mesh(CONE,pK,g,0,.08,.98,.07,.55,.07);bk.rotation.x=Math.PI/2;
+  const cr=mesh(CONE,pB,g,0,.25,.25,.06,.5,.05);cr.rotation.x=-Math.PI/2.4;
+  mesh(SPH,pE,g,.15,.18,.66,.035,.035,.035);mesh(SPH,pE,g,-.15,.18,.66,.035,.035,.035);
+  const tl=mesh(CONE,pB,g,0,0,-.75,.06,.6,.06);tl.rotation.x=-Math.PI/2;
+  const mk=(sx)=>{const w=new THREE.Group();w.position.set(.12*sx,.05,.05);if(sx>0)w.scale.x=-1;g.add(w);mesh(WIN,pW,w,0,0,0);const o=new THREE.Group();o.position.x=-.95;w.add(o);mesh(WOUT,pW,o,0,0,0);return [w,o];};
+  const [wl,ol]=mk(-1),[wr,or]=mk(1);g.userData.w=[wl,wr];g.userData.o=[ol,or];g.position.y=1.95;return g;}
+const pE=new THREE.MeshStandardMaterial({color:0x111111}),BCAP=CAP(.17,.6);
+let SHR=null;const shared=()=>SHR||(SHR=new Set([SPH,CONE,WIN,WOUT,bevel,facet,BCAP,bodyGeo,pB,pW,pK,pE,pillarM,dm,belly,muzzle,white,black,speedMat]));
+function disposeGroup(o){if(!o)return;const S=shared(),keep=v=>S.has(v)||CACHED.has(v);o.traverse(x=>{if(x.geometry&&!x.isSprite&&!keep(x.geometry))x.geometry.dispose();const ms=Array.isArray(x.material)?x.material:[x.material];ms.forEach(m=>{if(m&&!keep(m)){if(m.map)m.map.dispose();m.dispose();}});});}
+const clearObs=()=>{obstacles.forEach(o=>{scene.remove(o);disposeGroup(o);});obstacles.length=0;};
+const SM=c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true});
+const dm=SM(0x7d8b6a),belly=SM(0xa3a78b),muzzle=SM(0x8a9575),white=SM(0xf6f3e8),black=SM(0x24291e);
+const dino=new THREE.Group(),rig=new THREE.Group();dino.add(rig);
+const grp=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
+const facet=new THREE.SphereGeometry(1,10,6);
+const egg=(p,m,x,y,z,a,b,c)=>mesh(facet,m,p,x,y,z,a,b,c);
+const bevel=(()=>{const s=new THREE.Shape();s.moveTo(-.41,-.41);s.lineTo(.41,-.41);s.lineTo(.41,.41);s.lineTo(-.41,.41);s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth:.82,bevelEnabled:true,bevelThickness:.09,bevelSize:.09,bevelSegments:1,steps:1});g.center();return g;})();
+const block=(p,m,x,y,z,w,h,d)=>mesh(bevel,m,p,x,y,z,w,h,d);
+function sculpt(rings,n=10){
+  const p=[],ix=[];
+  rings.forEach(([z,y,w,h],j)=>{for(let i=0;i<n;i++){
+    const u=i*2*Math.PI/n;p.push(w*Math.cos(u),y+h*Math.sin(u),z);
+    if(j){const a=(j-1)*n+i,b=(j-1)*n+(i+1)%n;ix.push(a,b,a+n,b,b+n,a+n);}
+  }});
+  const end=(rings.length-1)*n;
+  for(let i=1;i<n-1;i++)ix.push(0,i+1,i,end,end+i,end+i+1);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g;
+}
+const torso=grp(rig,0,1.06,.04);
+const bodyGeo=sculpt([
+  [-.94,.71,.14,.19],[-.78,.64,.235,.35],[-.60,.37,.295,.47],[-.35,.13,.39,.44],
+  [0,.07,.46,.46],[.32,.10,.405,.38],[.60,.16,.28,.27],[.90,.14,.205,.18],
+  [1.22,.10,.141,.126],[1.56,.12,.090,.076],[1.90,.18,.049,.041],[2.25,.26,.012,.014],[2.39,.30,.001,.001]
+]);
+mesh(bodyGeo,dm,torso,0,0,0);
+const bodyPoints=bodyGeo.attributes.position,bodyRest=new Float32Array(bodyPoints.array);
+bodyPoints.setUsage(THREE.DynamicDrawUsage);
+bodyGeo.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.25,.65),2.2);
+const head=grp(torso,0,.76,-.74);
+block(head,dm,0,.13,-.21,.75,.55,.77);
+block(head,dm,0,.018,-.56,.67,.31,.57);
+const jaw=grp(head,0,-.14,-.12);block(jaw,muzzle,0,.004,-.36,.60,.118,.66);
+const eyes=[-1,1].map(s=>{
+  const eye=grp(head,s*.372,.180,-.38);
+  block(eye,white,s*.010,0,0,.026,.153,.173);
+  block(eye,black,s*.026,-.004,-.036,.014,.10,.086);
+  block(head,dm,s*.365,.27,-.37,.078,.055,.228).rotation.x=.13;
+  block(head,black,s*.331,.072,-.72,.013,.040,.054);
+  return eye;
+});
+const arms=[-.335,.335].map(x=>{const g=grp(torso,x,.21,-.52);
+  egg(g,dm,0,-.09,-.045,.079,.15,.085).rotation.x=.37;
+  block(g,dm,0,-.176,-.115,.126,.091,.176);return g;
+});
+const THIGH=.56,SHIN=.57,STEP=3.08,STANCE=.43,TAU=2*Math.PI;
+const legs=[-.285,.285].map(x=>{const g=grp(rig,x,1.06,.105);
+  egg(g,dm,0,-.182,.025,.237,.376,.327);
+  const k=grp(g,0,-THIGH,0);egg(k,dm,0,-.215,0,.133,.339,.159);
+  const f=grp(k,0,-SHIN,0);
+  block(f,dm,0,-.035,-.135,.287,.16,.45);
+  block(f,muzzle,0,-.056,-.277,.245,.104,.17);
+  return {g,k,f};
+});
+scene.add(dino);
+const smooth=u=>u*u*(3-2*u);
+const clamp=THREE.MathUtils.clamp;
+function animDino(ph,sp,a,pelvis,duck,brake){
+  const r=smooth(clamp(sp/8,0,1)),t=performance.now()/1000,idle=1-r;
+  const damp=(1-a)*(1-.65*duck), travel=STEP*STANCE*.50;
+  legs.forEach(({g,k,f},i)=>{
+    const u=((ph/TAU+i*.5)%1+1)%1;
+    const v=clamp((u-STANCE)/(1-STANCE),0,1),swing=u>=STANCE;
+    let z=(swing?travel*(1-2*smooth(v)):travel*(2*u/STANCE-1))*r;
+    let lift=swing ? .40*Math.sin(Math.PI*v)**1.4*r : 0;
+    z=z*(1-a)+a*(i?.25:-.35);lift=lift*(1-a)+a*(i?.48:.54);
+    const down=1.06+pelvis-.116-lift;
+    const dist=clamp(Math.hypot(down,z),.16,THIGH+SHIN-.001);
+    const upper=Math.acos(clamp((THIGH*THIGH+dist*dist-SHIN*SHIN)/(2*THIGH*dist),-1,1));
+    const bend=Math.acos(clamp((THIGH*THIGH+SHIN*SHIN-dist*dist)/(2*THIGH*SHIN),-1,1))-Math.PI;
+    g.position.y=1.06+pelvis;
+    g.rotation.x=Math.atan2(-z,down)+upper;k.rotation.x=bend;
+    const toe=swing ? Math.sin(TAU*v)*.21*r : smooth(clamp((u/STANCE-.76)/.24,0,1))*.14*r;
+    f.rotation.x=toe*(1-a)+a*.27-g.rotation.x-bend;
+  });
+  torso.position.y=1.06+pelvis;
+  torso.rotation.x=.02-.14*r+.22*duck+.14*brake+.04*Math.sin(2*ph)*damp;
+  torso.rotation.z=.046*Math.sin(ph)*r*damp;
+  head.rotation.x=-torso.rotation.x*.67+.027*Math.sin(2*ph-.4)*r+.036*a;
+  head.rotation.y=.055*Math.sin(ph-.35)*r+.11*Math.sin(t*.85)*idle;
+  arms.forEach((g,i)=>{g.rotation.x=.30+Math.sin(ph+(i?0:Math.PI))*.22*r+.36*a;g.rotation.z=(i?1:-1)*.12;});
+  jaw.rotation.x=.023+.037*r*(.5+.5*Math.sin(2*ph-.6));
+  const bl=1-.91*Math.max(0,1-Math.abs(t%3.7-.13)/.086);eyes.forEach(e=>e.scale.y=bl);
+  for(let i=60;i<bodyPoints.count;i++){
+    const j=3*i,z=bodyRest[j+2],q=clamp((z-.38)/2.01,0,1),q2=q*q;
+    bodyPoints.setXY(i,bodyRest[j]+q2*(.29*Math.sin(ph-.65-2.1*q)*r+.13*Math.sin(t*1.7-2*q)*idle),
+      bodyRest[j+1]+q2*(.10*Math.sin(2*ph-2.4*q)*r+.16*a-.11*duck));
+  }
+  bodyPoints.needsUpdate=true;
+}
+const dust=[];for(let i=0;i<30;i++){const m=box(.14,.14,.14,new THREE.MeshLambertMaterial({color:0xe0cca4,transparent:true,opacity:.8}));m.castShadow=false;m.visible=false;scene.add(m);dust.push({m,l:0,vy:0,vx:0});}
+let dustT=0,ATT=0;
+const PS={air:0,duck:0,land:0,landMax:.25,ls:0,shake:0,ph:0,boost:0};
+const speedMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,fog:false});
+const SK=[],SKN=45,skIM=new THREE.InstancedMesh(new THREE.BoxGeometry(.025,.025,1),speedMat,SKN);skIM.frustumCulled=false;scene.add(skIM);
+const skReset=s=>{s.x=(Math.random()<.5?-1:1)*(1.6+Math.random()*6);s.y=.2+Math.random()*5;};
+for(let i=0;i<SKN;i++){const s={z:10-Math.random()*50};skReset(s);SK.push(s);}
+const blurEl=document.getElementById('blur');let blurO='0';
+function puff(v=1){const d=dust.find(x=>x.l<=0);if(!d)return;d.l=.7;d.vy=R(5,15)/10*v;d.vx=(Math.random()-.5)*1.4*v;d.m.position.set(Math.random()<.5?-.3:.3,.08,.3);d.m.scale.setScalar(1);d.m.visible=true;}
+function land(s){PS.land=PS.landMax;PS.ls=.35+s*.65;for(let i=0;i<8;i++)puff(1.7);sfx('land',s);}
+function worldMove(sp,dt){
+  for(let i=0;i<MKN;i++){const m=MK[i];m.z+=sp*dt;if(m.z>6)m.z-=80;DUM.position.set(m.x,.03,m.z);DUM.rotation.set(0,m.r,0);DUM.scale.set(m.sx,.01,m.sz);DUM.updateMatrix();mkIM.setMatrixAt(i,DUM.matrix);}mkIM.instanceMatrix.needsUpdate=true;
+  for(const m of deco){m.position.z+=sp*dt;if(m.position.z>8)m.position.z-=88;}
+  for(const d of dust){if(d.l<=0)continue;d.l-=dt;d.m.position.z+=sp*dt*.7;d.m.position.y+=d.vy*dt;d.m.position.x+=d.vx*dt;d.m.scale.setScalar(1+(.7-d.l)*2.5);d.m.material.opacity=Math.max(0,d.l/.7)*.75;if(d.l<=0)d.m.visible=false;}
+  skIM.visible=speedMat.opacity>.001;
+  if(skIM.visible){const szs=.5+sp*.12;DUM.rotation.set(0,0,0);for(let i=0;i<SKN;i++){const s=SK[i];s.z+=sp*dt*2.4;if(s.z>12){s.z-=40+Math.random()*20;skReset(s);}DUM.position.set(s.x,s.y,s.z);DUM.scale.set(1,1,szs);DUM.updateMatrix();skIM.setMatrixAt(i,DUM.matrix);}skIM.instanceMatrix.needsUpdate=true;}
+}
+function runPose(dt,sp,live){
+  const air=live&&G.y>0.05,dk=live&&G.duck>0;
+  PS.air+=((air?1:0)-PS.air)*Math.min(1,dt*20);PS.duck+=((dk?1:0)-PS.duck)*Math.min(1,dt*24);
+  PS.land=Math.max(0,PS.land-dt);
+  const stepBefore=Math.floor(PS.ph/Math.PI);
+  PS.ph=(PS.ph+dt*Math.max(0,sp)*TAU/STEP);
+  const plant=stepBefore!==Math.floor(PS.ph/Math.PI);
+  if(PS.ph>=TAU)PS.ph%=TAU;
+  const stride=smooth(clamp(sp/8,0,1));
+  const sq=PS.land>0?Math.sin(Math.PI*(1-PS.land/PS.landMax))*.125*PS.ls:0;
+  const y=live?G.y:0,brake=live?(G.phase==='run'?0:.7*clamp((sp-6)/6,0,1)):(!$('over').classList.contains('hidden')?stride:0);
+  const pelvis=(.019-.033*Math.cos(2*PS.ph-.32))*stride*(1-PS.air)-sq-.21*PS.duck;
+  if(rig.visible)animDino(PS.ph,sp,PS.air,pelvis,PS.duck,brake);
+  dino.position.y=y;
+  dino.scale.set(1,1-.21*PS.duck,1);
+  mountAnim(stride);
+  const pitch=live?clamp(G.vy*.016,-.13,.17)*PS.air:0;
+  rig.rotation.x+=(pitch-rig.rotation.x)*(-Math.expm1(-17*dt));
+  if(plant&&PS.air<.20&&sp>4)puff(.54);
+  PS.shake=Math.max(0,PS.shake-dt);const sh=PS.shake;
+  const wide=Math.max(0,.60-cam.aspect),pull=1+wide*.5;
+  const tz=6.2*pull+Math.min(1,sp/26)*.8;
+  cam.position.x+=(1.7-cam.position.x)*Math.min(1,dt*9)+Math.sin(71*performance.now()/1000)*sh*.06;
+  cam.position.y+=(3.1+y*.35-sq*.5-cam.position.y)*Math.min(1,dt*10);
+  cam.position.z+=(tz-cam.position.z)*Math.min(1,dt*6);
+  const fov=58+Math.max(0,sp-9)*.45+PS.boost*5;PS.boost=Math.max(0,PS.boost-dt*2.2);
+  if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*7);cam.updateProjectionMatrix();}
+  cam.lookAt(.9,1.1+y*.25,-14);
+  const k=THREE.MathUtils.clamp((sp-9)/15,0,1)+PS.boost*.4;
+  speedMat.opacity=Math.min(.35,.35*k);const bo=Math.min(.45,k*.45).toFixed(2);if(bo!==blurO){blurO=bo;blurEl.style.opacity=bo;}
+  wind(sp);
+}
+let AC=null,wG,wF,wLast=-1;
+function initAudio(){if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return;}try{AC=new (window.AudioContext||window.webkitAudioContext)();const n=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=n.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5;}
+  const s=AC.createBufferSource();s.buffer=n;s.loop=true;wF=AC.createBiquadFilter();wF.type='bandpass';wF.Q.value=.7;wG=AC.createGain();wG.gain.value=0;s.connect(wF);wF.connect(wG);wG.connect(AC.destination);s.start();}catch(e){console.error(e);AC=null;}}
+addEventListener('pointerdown',initAudio);
+function wind(sp){if(!AC)return;if(Math.abs(sp-wLast)<.5)return;wLast=sp;const t=AC.currentTime,k=Math.min(1,sp/26);wG.gain.setTargetAtTime(.03+k*k*.32,t,.15);wF.frequency.setTargetAtTime(300+k*1400,t,.15);}
+function sfx(type,s=1){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+  if(type==='jump'){o.type='triangle';o.frequency.setValueAtTime(260,t);o.frequency.exponentialRampToValueAtTime(620,t+.15);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);}
+  else if(type==='land'){o.type='sine';o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(50,t+.15);g.gain.setValueAtTime(.05+.25*s,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);}
+  else{o.type='sawtooth';o.frequency.setValueAtTime(180,t);o.frequency.exponentialRampToValueAtTime(40,t+.3);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.32);}
+  o.start(t);o.stop(t+.35);}
+const SCENES={desert:{bg:0xf1ece2,gr:0xe7dfcc,pa:0xdfd5bf,du:0xddd3be,sun:0xfff6e8,si:1.45,hs:0xfffaf3,hg:0xe5dcc8},
+ sunset:{bg:0xf3c29b,gr:0xe2b48a,pa:0xd9a77c,du:0xd49a70,sun:0xffb070,si:1.6,hs:0xffd9b8,hg:0xb07a5a},
+ oasis:{bg:0xd7ecf3,gr:0x9cc47a,pa:0xd9cc9a,du:0x86b46a,sun:0xfff4dc,si:1.5,hs:0xeaf7ff,hg:0x7aa060},
+ snow:{bg:0xe6eef5,gr:0xf4f8fb,pa:0xdde6ee,du:0xe8eff5,sun:0xffffff,si:1.3,hs:0xffffff,hg:0xc8d6e4},
+ night:{bg:0x1c2340,gr:0x4a4f6a,pa:0x5a5f7c,du:0x3e4360,sun:0xaab8ff,si:.7,hs:0x6070b0,hg:0x2a2e44},
+ dawn:{bg:0xf6dfe0,gr:0xeed8cf,pa:0xe6cdc3,du:0xe8cfc9,sun:0xffe0e6,si:1.3,hs:0xfff0f3,hg:0xd9bfb8},
+ canyon:{bg:0xf0cfa8,gr:0xc8774a,pa:0xd38c5c,du:0xb5603a,sun:0xffd9b0,si:1.6,hs:0xffe6cc,hg:0x8a4a2c},
+ beach:{bg:0xbfe6f5,gr:0xf3e3b5,pa:0xead8a4,du:0x7cc6d9,sun:0xfffbe8,si:1.6,hs:0xe8f8ff,hg:0xe8d7a8},
+ autumn:{bg:0xf2dcc0,gr:0xd99a55,pa:0xc8a070,du:0xc0602f,sun:0xffe2b8,si:1.45,hs:0xfff0dc,hg:0xa0603a},
+ sakura:{bg:0xfbe4ee,gr:0xd4e8c0,pa:0xf2d8e0,du:0xf5b8d0,sun:0xfff4f8,si:1.4,hs:0xfff4fa,hg:0xb8d4a8},
+ lava:{bg:0x3a1d1a,gr:0x3d3532,pa:0x55403a,du:0xb8401f,sun:0xff7a3a,si:1.2,hs:0xff9a6a,hg:0x401a10},
+ space:{bg:0x0b0d24,gr:0x6c6f86,pa:0x8a8da6,du:0x4a3f8a,sun:0xd8e0ff,si:1.0,hs:0x8090ff,hg:0x20203a},
+ aurora:{bg:0x1b3a4b,gr:0xe8f1f5,pa:0xd4e4ec,du:0x5eead4,sun:0xb8fff0,si:1.0,hs:0x7dd3fc,hg:0x334155}};
+function rockMesh(c,s=1){const g=new THREE.Group(),m=cSM(c);const a=new THREE.Mesh(cG('DodecahedronGeometry',.55*s,0),m);a.position.y=.55*s;a.scale.set(1,1.15,.9);a.rotation.y=Math.random()*3;a.castShadow=true;g.add(a);const b=new THREE.Mesh(cG('DodecahedronGeometry',.28*s,0),m);b.position.set(.5*s,.22*s,.1);b.castShadow=true;g.add(b);return g;}
+function treeMesh(tc,lc,pine,snow){const g=new THREE.Group(),t=new THREE.Mesh(cG('CylinderGeometry',.1,.14,.6,6),cSM(tc));t.position.y=.3;t.castShadow=true;g.add(t);const lm=cSM(lc);
+  if(pine){[[.55,.75,.6],[.42,.6,1.0],[.28,.45,1.35]].forEach(([r,h,y])=>{const c=new THREE.Mesh(cG('ConeGeometry',r,h,7),lm);c.position.y=y;c.castShadow=true;g.add(c);});if(snow){const s=new THREE.Mesh(cG('ConeGeometry',.2,.25,7),cSM(0xffffff));s.position.y=1.55;g.add(s);}}
+  else[[0,1.0,0,.48],[.25,.85,.1,.3],[-.22,.88,-.05,.32]].forEach(([x,y,z,r])=>{const s=new THREE.Mesh(cG('IcosahedronGeometry',r,0),lm);s.position.set(x,y,z);s.castShadow=true;g.add(s);});
+  return g;}
+function bushMesh(c){const g=new THREE.Group(),m=cSM(c);[[0,.42,0,.45],[.38,.3,.1,.32],[-.36,.32,-.05,.34]].forEach(([x,y,z,r])=>{const s=new THREE.Mesh(cG('IcosahedronGeometry',r,0),m);s.position.set(x,y,z);s.castShadow=true;g.add(s);});return g;}
+function palmMesh(){const g=new THREE.Group(),lm=cSM(0x4f9a4a);const tr=new THREE.Mesh(cG('CylinderGeometry',.09,.15,2.4,6),cSM(0x9c7a4f));tr.position.set(.2,1.2,0);tr.rotation.z=-.17;tr.castShadow=true;g.add(tr);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2,l=new THREE.Mesh(cG('BoxGeometry',1.2,.05,.28),lm);l.position.set(.4+Math.cos(a)*.55,2.3,Math.sin(a)*.55);l.rotation.y=-a;l.rotation.z=-.35;l.castShadow=true;g.add(l);}return g;}
+function sandcastleMesh(){const g=new THREE.Group(),m=cSM(0xe6c98a);const b=box(1.0,.5,.7,m);b.position.y=.25;g.add(b);
+  [[-.38,.22],[.38,.22],[-.38,-.22],[.38,-.22]].forEach(([x,z])=>{const t=new THREE.Mesh(cG('CylinderGeometry',.13,.15,.45,8),m);t.position.set(x,.72,z);t.castShadow=true;g.add(t);});
+  const c=box(.35,.35,.35,m);c.position.y=.68;g.add(c);const f=box(.02,.35,.02,cSM(0x555555));f.position.y=1.03;g.add(f);const fl=box(.2,.12,.02,cSM(0xe63946));fl.position.set(.1,1.14,0);g.add(fl);return g;}
+function snowmanMesh(){const g=new THREE.Group(),w=cSM(0xffffff);mesh(SPH,w,g,0,.38,0,.4,.38,.4);mesh(SPH,w,g,0,.92,0,.28,.27,.28);
+  const n=mesh(CONE,cSM(0xf4a261),g,0,.94,.3,.05,.22,.05);n.rotation.x=Math.PI/2;[-1,1].forEach(s=>mesh(SPH,cSM(0x222222),g,s*.09,1.0,.24,.03,.03,.03));
+  const h=box(.3,.22,.3,cSM(0x2b2d31));h.position.y=1.25;g.add(h);return g;}
+function crystalMesh(c){const g=new THREE.Group(),m=cache('cr'+c,()=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.45,roughness:.3,flatShading:true}));
+  [[0,.6,0,.32,1.2],[.32,.35,.1,.2,.7],[-.3,.3,-.05,.18,.6]].forEach(([x,y,z,r,h])=>{const o=new THREE.Mesh(cG('OctahedronGeometry',1,0),m);o.position.set(x,y,z);o.scale.set(r,h/2,r);o.rotation.y=Math.random();o.castShadow=true;g.add(o);});return g;}
+function pumpkinMesh(){const g=new THREE.Group();mesh(SPH,cSM(0xe8772e),g,0,.38,0,.5,.38,.5);const s=box(.07,.22,.07,cSM(0x5a7a2a));s.position.y=.82;g.add(s);mesh(SPH,cSM(0xd2651f),g,.45,.25,.2,.28,.22,.28);return g;}
+const RK=(a,b)=>()=>Math.random()<.5?a():b();
+const TD={g:RK(pillarMesh,()=>cactusMesh(.85)),d:()=>cactusMesh(.7),s:0xcbb592,fc:[0x8a7f74,0xb3a08c],on:'仙人掌',fn:'翼龍'};
+const TH={desert:TD,sunset:{...TD,s:0xc9956a},dawn:{...TD,s:0xe0c2b8},
+ oasis:{g:RK(()=>bushMesh(0x5f9a45),()=>rockMesh(0x9a9483)),d:palmMesh,s:0x7aa060,fc:[0x7a5c3e,0xa88a66],on:'樹叢同石頭',fn:'雀鳥'},
+ beach:{g:RK(sandcastleMesh,()=>rockMesh(0x8f9aa0)),d:palmMesh,s:0xe8d7a8,fc:[0xf2f2f2,0xd5dbe0],on:'沙堡同礁石',fn:'海鷗'},
+ snow:{g:RK(snowmanMesh,()=>treeMesh(0x6b4a2a,0x3f6e5a,1,1)),d:()=>treeMesh(0x6b4a2a,0x3f6e5a,1,1),s:0xdde6ee,fc:[0x7d8a99,0xb8c4d0],on:'雪人同松樹',fn:'雪鴞'},
+ aurora:{g:RK(snowmanMesh,()=>crystalMesh(0x8fe3ff)),d:()=>Math.random()<.5?treeMesh(0x4a3a2a,0x2f5d55,1,1):crystalMesh(0x5eead4),s:0xd4e4ec,fc:[0x5a6a7a,0x9fb6c8],on:'雪人同冰晶',fn:'雪鴞'},
+ night:{g:RK(()=>rockMesh(0x55597a),()=>treeMesh(0x2a2a35,0x2c3a55,1)),d:()=>treeMesh(0x2a2a35,0x2c3a55,1),s:0x4a4f6a,fc:[0x22222c,0x3a3a4a],on:'石頭同松樹',fn:'蝙蝠'},
+ canyon:{g:()=>rockMesh(P([0xb5603a,0xa0502e,0xc8774a])),d:()=>rockMesh(0x9a4a2c,1.8),s:0xb5603a,fc:[0x5a4030,0x8a6a50],on:'紅石',fn:'禿鷹'},
+ autumn:{g:RK(pumpkinMesh,()=>bushMesh(0xc0602f)),d:()=>treeMesh(0x6b4a2a,P([0xd9772b,0xc0392b,0xe9a23b])),s:0xc8a070,fc:[0x7a5c3e,0xa88a66],on:'南瓜同落葉堆',fn:'雀鳥'},
+ sakura:{g:RK(()=>bushMesh(0xf5b8d0),()=>rockMesh(0xb0a8a0)),d:()=>treeMesh(0x6b4a3a,0xf7a8c8),s:0xd4e8c0,fc:[0x8a7f74,0xd9c0b0],on:'花叢同石頭',fn:'雀鳥'},
+ lava:{g:RK(()=>crystalMesh(0xff5a1f),()=>rockMesh(0x2e2624)),d:()=>Math.random()<.5?rockMesh(0x2e2624,1.6):crystalMesh(0xff7a1a),s:0x2e2624,fc:[0x4a1e12,0xff6a2a],on:'熔岩石',fn:'火鳥'},
+ space:{g:RK(()=>crystalMesh(0x9b7bff),()=>rockMesh(0x7a7c90)),d:()=>Math.random()<.5?crystalMesh(0x7cc6ff):rockMesh(0x5a5c70,1.5),s:0x6c6f86,fc:[0x3a4a8a,0x7cc6ff],on:'隕石同水晶',fn:'太空鳥'}};
+let CTH=TD,thId=null;
+function buildDeco(th){deco.forEach(m=>{scene.remove(m);disposeGroup(m);});deco.length=0;for(let i=0;i<40;i++){const big=Math.random()<.35;const m=big?th.d():box(R(3,8)/10,R(2,5)/10,R(3,8)/10,cL(th.s));m.traverse(o=>{o.castShadow=false;});m.position.set((Math.random()<.5?-1:1)*R(3,18),big?0:.15,-R(0,80));scene.add(m);deco.push(m);}}
+function applyTheme(id){const th=TH[id]||TD;CTH=th;pB.color.setHex(th.fc[0]);pW.color.setHex(th.fc[1]);if(thId!==id){thId=id;buildDeco(th);}const t=$('tipObs');if(t)t.textContent=`⬆ 跳過${th.on}、⬇ 踎低避開${th.fn}`;}
+function setScene(id){applyTheme(id);const s=SCENES[id]||SCENES.desert;scene.background.setHex(s.bg);scene.fog.color.setHex(s.bg);ground.material.color.setHex(s.gr);pathBand.material.color.setHex(s.pa);duneM.color.setHex(s.du);sun.color.setHex(s.sun);sun.intensity=s.si;hemi.color.setHex(s.hs);hemi.groundColor.setHex(s.hg);}
+const RIDERS={
+ kid:{n:'真鐸同學',top:0xffffff,pants:0x2b4c7e,hair:0x222222,hs:'short',tie:0x2b4c7e,badge:0x1f7a4a,collar:1},
+ kidG:{n:'真鐸女同學',top:0xffffff,pants:0x2b4c7e,hair:0x3a2416,hs:'pony',tie:0xc0392b,badge:0x1f7a4a,collar:1,skirt:1},
+ pe:{n:'運動健將',top:0xf4a261,pants:0x264653,hair:0x111111,hs:'short',hat:'band',stripe:0xffffff},
+ sci:{n:'小科學家',top:0x6fa8dc,pants:0x5a6270,hair:0x6b4a2a,hs:'messy',coat:0xf8f8f8,glasses:1},
+ chef:{n:'小廚師',top:0xffffff,pants:0x2b2b2b,hair:0x5a3a22,hs:'short',hat:'chef',scarf:0xe63946,dots:1},
+ astro:{n:'太空人',top:0xeef1f4,pants:0xeef1f4,hair:0x3a2416,hs:'short',hat:'helmet',panel:0x3d7cc9},
+ tam:{n:'譚主任',top:0x3d7cc9,pants:0x333a44,hair:0x2a1d14,hs:'side',glasses:1,lanyard:0xe9a23b,collar:1},
+ chan:{n:'陳校長',top:0xffffff,jacket:0x1f2a44,pants:0x1f2a44,hair:0x9a9a9a,hs:'side',tie:0xb91c1c,glasses:1},
+ knight:{n:'對戰騎士',top:0xaab3bd,pants:0x6b7380,hair:0x333333,hs:'short',hat:'knight',armor:1}};
+Object.entries({kid:{back:'bag',bagc:0x2b4c7e,bt:'鐸'},kidG:{back:'bag',bagc:0xd9486b,bt:'鐸'},pe:{back:'num',bt:'7'},sci:{back:'coat'},chef:{back:'bow'},astro:{back:'pack'},tam:{back:'bag',bagc:0x55606e,bt:'譚'},chan:{back:'suit'},knight:{back:'cape'}}).forEach(([k,v])=>Object.assign(RIDERS[k],v));
+function txtPlane(t,bg,fg,w,h){const c=document.createElement('canvas');c.width=128;c.height=Math.round(128*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font=`900 ${Math.round(c.height*.7)}px "Noto Sans HK",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,c.width/2,c.height/2+2);
+  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,roughness:.9}));}
+const hx=n=>'#'+n.toString(16).padStart(6,'0');
+function tagSprite(t){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(59,70,50,.88)';x.beginPath();if(x.roundRect)x.roundRect(8,8,240,48,24);else x.rect(8,8,240,48);x.fill();x.fillStyle='#fff';x.font='bold 32px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,128,34);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false}));s.scale.set(1,.25,1);return s;}
+function riderMesh(id){const r=RIDERS[id],g=new THREE.Group(),sk=SM(0xf2c9a0),top=SM(r.top),pa=SM(r.pants),bk=SM(0x1e1e1e),
+  met=r.armor?new THREE.MeshStandardMaterial({color:r.top,metalness:.65,roughness:.35,flatShading:true}):null,
+  out=met||(r.jacket?SM(r.jacket):r.coat?SM(r.coat):top),add=(o,p,x,y,z)=>{o.position.set(x,y,z);p.add(o);return o;},F=-.128;
+  add(box(.36,.16,.26,met||pa),g,0,.06,0);
+  if(r.skirt)mesh(new THREE.CylinderGeometry(.2,.29,.2,12),pa,g,0,.05,0);
+  [-1,1].forEach(s=>{const th=grp(g,s*.12,.05,-.02);th.rotation.set(.35,0,s*.75);mesh(CAP(.075,.2),met||pa,th,0,-.15,0);
+    const kn=grp(th,0,-.3,0);kn.rotation.set(-.5,0,-s*.7);mesh(CAP(.068,.2),met||pa,kn,0,-.14,0);add(box(.15,.09,.25,met||bk),kn,0,-.3,-.05);});
+  const ub=grp(g,0,.12,0);ub.rotation.x=-.12;
+  add(box(.42,.42,.25,out),ub,0,.24,0);
+  [-1,1].forEach(s=>mesh(SPH,out,ub,s*.2,.42,0,.1,.09,.12));
+  if(r.jacket){add(box(.14,.22,.02,top),ub,0,.34,F);[-1,1].forEach(s=>{const l=add(box(.07,.24,.02,SM(0x2c3a5c)),ub,s*.085,.33,F-.004);l.rotation.z=s*.38;});
+    [.12,.2].forEach(y=>mesh(SPH,SM(0xc9a227),ub,0,y,F-.006,.018,.018,.01));add(box(.07,.03,.02,SM(0xffffff)),ub,.13,.33,F-.004);}
+  if(r.coat){add(box(.12,.4,.02,top),ub,0,.25,F);add(box(.44,.24,.27,out),ub,0,-.02,0);[-1,1].forEach(s=>add(box(.08,.06,.02,SM(0xdddddd)),ub,s*.13,.14,F-.003));}
+  if(r.collar)[-1,1].forEach(s=>{const c=add(box(.1,.05,.02,SM(0xffffff)),ub,s*.06,.44,F-.003);c.rotation.z=-s*.3;});
+  if(r.tie){add(box(.055,.22,.02,SM(r.tie)),ub,0,.3,F-.008);add(box(.08,.05,.025,SM(r.tie)),ub,0,.42,F-.008);}
+  if(r.badge)add(box(.07,.07,.02,SM(r.badge)),ub,.12,.35,F-.003);
+  if(r.stripe)[-1,1].forEach(s=>add(box(.03,.42,.26,SM(r.stripe)),ub,s*.2,.24,0));
+  if(r.lanyard){[-1,1].forEach(s=>{const l=add(box(.02,.22,.02,SM(r.lanyard)),ub,s*.05,.34,F-.004);l.rotation.z=s*.25;});add(box(.08,.1,.02,SM(0xffffff)),ub,0,.2,F-.006);}
+  if(r.scarf)add(box(.3,.07,.27,SM(r.scarf)),ub,0,.45,0);
+  if(r.dots)[-1,1].forEach(s=>[.14,.24,.34].forEach(y=>mesh(SPH,SM(0x222222),ub,s*.06,y,F-.004,.016,.016,.01)));
+  if(r.panel){add(box(.2,.14,.02,SM(r.panel)),ub,0,.3,F-.003);add(box(.32,.34,.12,SM(0xdfe3e8)),ub,0,.26,.18);}
+  if(r.armor){add(box(.44,.06,.27,SM(0x6b4a2a)),ub,0,.06,0);mesh(SPH,met,ub,0,.3,F,.12,.12,.03);}
+  const BZ=.128;let cape=null;
+  if(r.back==='bag'){add(box(.34,.36,.15,SM(r.bagc)),ub,0,.22,BZ+.075);add(box(.28,.12,.04,SM(0xf2f2f2)),ub,0,.09,BZ+.16);
+    if(r.bt)add(txtPlane(r.bt,'#ffffff',hx(r.bagc),.15,.15),ub,0,.28,BZ+.153);
+    [-1,1].forEach(s=>add(box(.045,.4,.02,SM(0x2a2a2a)),ub,s*.15,.25,F-.006));}
+  if(r.back==='num')add(txtPlane(r.bt,hx(r.top),'#ffffff',.3,.3),ub,0,.25,BZ+.004);
+  if(r.back==='coat'){add(box(.46,.32,.03,out),ub,0,-.05,BZ+.01);add(box(.012,.3,.01,SM(0xbbbbbb)),ub,0,-.05,BZ+.03);}
+  if(r.back==='bow'){const rm=SM(r.scarf||0xe63946);add(box(.44,.04,.01,rm),ub,0,.06,BZ+.004);[-1,1].forEach(s=>{const c=mesh(CONE,rm,ub,s*.07,.06,BZ+.02,.05,.1,.03);c.rotation.z=s*Math.PI/2;const t=add(box(.035,.18,.01,rm),ub,s*.03,-.04,BZ+.015);t.rotation.z=s*.2;});}
+  if(r.back==='pack'){add(new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.3,6),SM(0x888888)),ub,.1,.6,.2);mesh(SPH,SM(0xe63946),ub,.1,.76,.2,.035,.035,.035);add(txtPlane('HK','#3d7cc9','#ffffff',.16,.1),ub,0,.3,.242);}
+  if(r.back==='suit'){add(box(.44,.2,.27,out),ub,0,-.03,0);add(box(.012,.17,.01,SM(0x0f1626)),ub,0,-.03,BZ+.012);add(box(.36,.07,.05,out),ub,0,.45,.09);}
+  if(r.back==='cape'){cape=grp(ub,0,.44,BZ+.03);const cp=new THREE.Mesh(new THREE.BoxGeometry(.46,.62,.02),new THREE.MeshStandardMaterial({color:0xb91c1c,roughness:.8}));cp.position.y=-.31;cp.castShadow=true;cape.add(cp);add(txtPlane('⚔','#b91c1c','#f5d06b',.2,.2),cape,0,-.3,.012);}
+  mesh(CAP(.06,.05),sk,ub,0,.5,0);
+  const hd=grp(ub,0,.7,0),hm=SM(r.hair);
+  mesh(SPH,sk,hd,0,0,0,.21,.22,.2);
+  [-1,1].forEach(s=>{mesh(SPH,sk,hd,s*.205,-.01,0,.045,.06,.04);
+    mesh(SPH,SM(0xffffff),hd,s*.075,.02,-.178,.042,.045,.02);mesh(SPH,SM(0x1a1a1a),hd,s*.075,.015,-.192,.024,.028,.012);
+    add(box(.07,.018,.02,hm),hd,s*.075,.085,-.185).rotation.z=-s*.1;mesh(SPH,SM(0xf4a3a3),hd,s*.13,-.06,-.165,.035,.022,.01);});
+  mesh(SPH,sk,hd,0,-.02,-.2,.028,.028,.025);add(box(.07,.018,.02,SM(0xb5534f)),hd,0,-.095,-.188);
+  mesh(SPH,hm,hd,0,.07,.02,.225,.17,.225);mesh(SPH,hm,hd,0,-.02,.07,.21,.19,.17);
+  const fr=add(box(.32,.07,.07,hm),hd,r.hs==='side'?.03:0,.13,-.165);if(r.hs==='side')fr.rotation.z=-.18;
+  if(r.hs==='pony'){[-1,1].forEach(s=>mesh(SPH,hm,hd,s*.17,-.08,.03,.07,.16,.09));const p=mesh(CAP(.07,.2),hm,hd,0,-.05,.27);p.rotation.x=-.6;mesh(SPH,SM(0xc0392b),hd,0,.06,.21,.05,.05,.05);}
+  if(r.hs==='messy')[[-.08,.2,0],[.06,.22,.04],[.14,.16,-.04],[-.15,.15,.05]].forEach(([x,y,z])=>{const c=mesh(CONE,hm,hd,x,y,z,.06,.12,.06);c.rotation.z=-x*3;});
+  if(r.glasses){const fm=SM(0x222222);[-1,1].forEach(s=>add(new THREE.Mesh(new THREE.TorusGeometry(.048,.009,6,16),fm),hd,s*.075,.02,-.2));add(box(.05,.01,.01,fm),hd,0,.03,-.205);}
+  if(r.hat==='band')add(new THREE.Mesh(new THREE.CylinderGeometry(.228,.228,.05,18,1,true),SM(0xe63946)),hd,0,.08,0);
+  if(r.hat==='chef'){add(new THREE.Mesh(new THREE.CylinderGeometry(.17,.16,.2,16),SM(0xffffff)),hd,0,.24,0);mesh(SPH,SM(0xffffff),hd,0,.38,0,.22,.12,.22);}
+  if(r.hat==='helmet'){add(new THREE.Mesh(new THREE.SphereGeometry(.31,20,14),new THREE.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:.28,roughness:.1,metalness:.2})),hd,0,.01,0);add(new THREE.Mesh(new THREE.TorusGeometry(.2,.04,8,20),SM(0xdfe3e8)),hd,0,-.24,0).rotation.x=Math.PI/2;}
+  if(r.hat==='knight'){mesh(SPH,met,hd,0,.02,0,.25,.26,.25);add(box(.3,.03,.04,SM(0x222222)),hd,0,.03,-.235);mesh(CONE,SM(0xc0392b),hd,0,.33,.04,.06,.22,.12);}
+  const arms=[-1,1].map(s=>{const sh=grp(ub,s*.25,.4,0);sh.rotation.set(1.0,0,-s*.15);mesh(CAP(.06,.16),out,sh,0,-.13,0);
+    const el=grp(sh,0,-.27,0);el.rotation.x=.5;mesh(CAP(.055,.14),out,el,0,-.1,0);
+    if(r.jacket||r.coat)mesh(CAP(.058,.02),SM(0xffffff),el,0,-.2,0);
+    mesh(SPH,met||sk,el,0,-.25,0,.065,.065,.065);return sh;});
+  const tg=tagSprite(r.n);tg.position.y=1.3;g.add(tg);g.userData={arms,ub,cape};return g;}
+const board=new THREE.Group();dino.add(board);board.visible=false;
+const deck=box(.7,.08,1.7,SM(0xe76f51));deck.position.y=.32;board.add(deck);
+const stripe=box(.2,.085,1.6,SM(0xffffff));stripe.position.y=.325;stripe.castShadow=false;board.add(stripe);
+[[-.28,-.6],[.28,-.6],[-.28,.6],[.28,.6]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.1,12),SM(0x333333));w.rotation.z=Math.PI/2;w.position.set(x,.13,z);w.castShadow=true;board.add(w);});
+const jet=box(.5,.18,.3,SM(0x777f8a));jet.position.set(0,.42,.8);board.add(jet);
+const flames=[-.15,.15].map(x=>{const f=new THREE.Mesh(CONE,new THREE.MeshBasicMaterial({color:0xff9a1f,transparent:true,opacity:.85}));f.scale.set(.09,.5,.09);f.rotation.x=Math.PI/2;f.position.set(x,.42,1.2);board.add(f);return f;});
+let riderObj=null;
+const BEASTS={wolf:{t:'wolf',body:0x8a8f99,mane:0x5f646e},unicorn:{t:'horse',body:0xf7f4ee,mane:0xb79cf0,horn:0xf5d06b},pinkUni:{t:'horse',body:0xfbe1ea,mane:0xf48fb1,horn:0xfff1a8},pegasus:{t:'horse',body:0xe8eef6,mane:0x8ecdf0,wings:0xffffff},shadowWolf:{t:'wolf',body:0x2f313d,mane:0x17181f,eye:0x9b7bff},dragon:{t:'dragon',body:0x3fae6a,mane:0xf2c14e,wings:0x2f8a52,eye:0xffd23f,belly:0xd6e59a},frostWolf:{t:'wolf',body:0xe3eff7,mane:0x8fc7e8,eye:0x5ec8ff},goldPeg:{t:'horse',body:0xffd45a,mane:0xfff3c4,wings:0xffe58a,horn:0xffffff}};
+Object.entries({wolf:{saddle:0x6b4a2a},shadowWolf:{saddle:0x5b2a86},frostWolf:{saddle:0x3d6e9c},unicorn:{saddle:0x7c5cd6,rainbow:[0xf472b6,0xfbbf24,0x60a5fa,0xa78bfa]},pinkUni:{saddle:0xe75a8c,rainbow:[0xf48fb1,0xffffff,0xf9a8d4]},pegasus:{saddle:0x3d7cc9},goldPeg:{saddle:0xb91c1c,rainbow:[0xfff3c4,0xffd45a]}}).forEach(([k,v])=>Object.assign(BEASTS[k],v));
+function dragonMesh(c,bc){
+  const g=new THREE.Group(),H=.9,bm=SM(bc),mm=SM(c.mane),bl=SM(c.belly||0xd6e59a),dk=SM(0x1d2a1d),wt=SM(0xffffff),
+    ey=new THREE.MeshStandardMaterial({color:c.eye||0xffd23f,emissive:c.eye||0xffd23f,emissiveIntensity:.9});
+  const bd=mesh(CAP(.42,.95),bm,g,0,H,0);bd.rotation.x=Math.PI/2;
+  mesh(SPH,bl,g,0,H-.2,-.05,.34,.24,.72);mesh(SPH,bm,g,0,H+.04,-.55,.4,.4,.4);
+  const legs=[[-1,-1,0],[1,-1,.4],[-1,1,Math.PI],[1,1,Math.PI+.4]].map(([sx,sz,o])=>{const hip=grp(g,sx*.3,H-.1,sz*.45);mesh(CAP(.14,.2),bm,hip,0,-.17,0);
+    const kn=grp(hip,0,-.38,0);mesh(CAP(.1,.16),bm,kn,0,-.14,0);const f=box(.22,.09,.26,bm);f.position.set(0,-.32,-.04);kn.add(f);
+    [-.07,0,.07].forEach(x=>{const cl=mesh(CONE,wt,kn,x,-.33,-.2,.025,.09,.025);cl.rotation.x=-Math.PI/2;});return {hip,kn,o,fr:sz<0};});
+  const n1=grp(g,0,H+.15,-.72);n1.rotation.x=-.8;mesh(CAP(.2,.22),bm,n1,0,.2,0);
+  const n2=grp(n1,0,.4,0);n2.rotation.x=.4;mesh(CAP(.17,.18),bm,n2,0,.16,0);
+  const hd=grp(n2,0,.36,0);hd.rotation.x=.4;
+  block(hd,bm,0,.05,-.04,.38,.3,.38);block(hd,bm,0,-.01,-.36,.27,.17,.38);block(hd,bl,0,-.12,-.3,.25,.07,.36);
+  [-1,1].forEach(s=>{mesh(SPH,dk,hd,s*.06,.05,-.55,.022,.018,.015);mesh(SPH,ey,hd,s*.17,.1,-.13,.045,.04,.045);
+    const br=box(.12,.04,.06,mm);br.position.set(s*.13,.19,-.13);br.rotation.z=s*.35;hd.add(br);
+    const hn=mesh(CONE,mm,hd,s*.12,.24,.12,.05,.32,.05);hn.rotation.set(1.05,0,-s*.25);
+    const tt=mesh(CONE,wt,hd,s*.09,-.09,-.47,.022,.06,.022);tt.rotation.x=Math.PI;
+    const fin=mesh(CONE,mm,hd,s*.2,.05,.08,.03,.18,.06);fin.rotation.set(1.2,0,s*.9);});
+  [[-.62,H+.42],[-.48,H+.44],[.42,H+.4],[.56,H+.37]].forEach(([z,y])=>{const sp=mesh(CONE,mm,g,0,y,z,.07,.2,.08);sp.rotation.x=.35;});
+  [0,.4].forEach(y=>{const sp=mesh(CONE,mm,n1,0,y,.17,.05,.15,.06);sp.rotation.x=1.3;});
+  const tl=grp(g,0,H+.05,.68);tl.rotation.x=-1.3;const ts=[];let cur=tl;
+  [.2,.16,.12,.08].forEach((rd,i)=>{if(i){const nx=grp(cur,0,-.38,0);nx.rotation.x=.12;cur=nx;}ts.push(cur);mesh(CAP(rd,.28),bm,cur,0,-.2,0);
+    const sp=mesh(CONE,mm,cur,0,-.2,rd,.04,.12,.05);sp.rotation.x=Math.PI/2;});
+  mesh(new THREE.OctahedronGeometry(1,0),mm,cur,0,-.5,0,.16,.17,.04);
+  const wm=new THREE.MeshStandardMaterial({color:c.wings||0x2f8a52,roughness:.8,side:THREE.DoubleSide,flatShading:true});
+  const wings=[-1,1].map(sx=>{const w=grp(g,sx*.3,H+.32,-.25);if(sx>0)w.scale.x=-1;mesh(WIN,wm,w,0,0,0,1.7,1,1.3);
+    const s1=box(1.62,.045,.05,mm);s1.position.set(-.81,0,-.44);w.add(s1);
+    const o=grp(w,-1.6,0,0);mesh(WOUT,wm,o,0,0,0,1.6,1,1.3);return {w,o};});
+  g.userData={legs,tl,hd,wings,ts,H,W:false,Dg:true,hx:hd.rotation.x,tx:tl.rotation.x,seat:H+.4};return g;}
+function buildBeast(c,bc){
+  if(c.t==='dragon')return dragonMesh(c,bc);
+  const g=new THREE.Group(),W=c.t==='wolf',Dg=c.t==='dragon',H=W?.98:1.12,bm=SM(bc),mm=SM(c.mane),dk=SM(0x2a2a2a),
+    ey=c.eye?new THREE.MeshStandardMaterial({color:c.eye,emissive:c.eye,emissiveIntensity:.9}):SM(0x111111);
+  const bd=mesh(CAP(W?.33:.36,W?.95:1.0),bm,g,0,H,0);bd.rotation.x=Math.PI/2;
+  const legs=[[-1,-1,0],[1,-1,.4],[-1,1,Math.PI],[1,1,Math.PI+.4]].map(([sx,sz,o])=>{const hip=grp(g,sx*.2,H-.05,sz*(W?.42:.46));mesh(CAP(.1,.34),bm,hip,0,-.25,0);const kn=grp(hip,0,-.5,0);mesh(CAP(.075,.3),bm,kn,0,-.2,0);const f=box(.16,.1,.2,W?bm:Dg?mm:dk);f.position.set(0,-.42,-.03);kn.add(f);return {hip,kn,o,fr:sz<0};});
+  const nk=grp(g,0,H+.12,-.55);nk.rotation.x=W?-.95:-.45;mesh(CAP(W?.21:.16,W?.22:.42),bm,nk,0,.24,0);
+  if(!W&&!Dg)for(let i=0;i<5;i++){const m=box(.07,.16,.13,mm);m.position.set(0,.06+i*.11,.15);nk.add(m);}
+  if(W)mesh(SPH,mm,g,0,H+.12,-.5,.36,.36,.3);
+  {const sm=SM(c.saddle||0x8b3a3a),gm=SM(0xe9c46a),sd=box(.74,.06,.6,sm);sd.position.set(0,H+.37,.02);g.add(sd);
+   [-1,1].forEach(s=>{const f=box(.04,.32,.5,sm);f.position.set(s*.37,H+.22,.02);g.add(f);const t=box(.045,.04,.52,gm);t.position.set(s*.375,H+.07,.02);g.add(t);});}
+  if(W)for(let i=0;i<5;i++){const sp=mesh(CONE,mm,g,0,H+.3,.4+i*.07,.09,.22,.05);sp.rotation.x=-.9;}
+  const hd=grp(g,0,H+(W?.4:.62),W?-.86:-.84);hd.rotation.x=W?-.1:-.5;
+  block(hd,bm,0,0,-.08,.3,.29,.4);block(hd,bm,0,-.05,-.36,W?.19:.21,W?.16:.19,.32);block(hd,dk,0,-.01,-.53,.1,.07,.05);
+  [-1,1].forEach(s=>{mesh(SPH,ey,hd,s*.15,.06,-.14,.035,.035,.035);const e=mesh(CONE,Dg?mm:bm,hd,s*.11,W?.3:.22,.02,W?.1:.05,W?.34:.16,W?.07:.05);e.rotation.z=-s*.2;if(Dg)e.rotation.x=.6;});
+  if(!W&&!Dg){const f=box(.08,.08,.14,mm);f.position.set(0,.17,-.12);hd.add(f);}
+  if(c.horn){const h=mesh(CONE,new THREE.MeshStandardMaterial({color:c.horn,emissive:c.horn,emissiveIntensity:.35,roughness:.3}),hd,0,.46,-.22,.08,.66,.08);h.rotation.x=-.3;h.material.emissiveIntensity=.6;}
+  if(Dg)for(let i=0;i<5;i++)mesh(CONE,mm,g,0,H+.36,-.45+i*.23,.06,.2,.06);
+  const tl=grp(g,0,H+.12,.62);tl.rotation.x=Dg?-1.25:W?-1.0:-.45;
+  if(W)[[.17,-.02],[.21,-.24],[.2,-.46],[.14,-.64]].forEach(([rd,y],i)=>mesh(SPH,i===3?SM(0xf2f2f2):(i%2?mm:bm),tl,0,y,0,rd,rd*1.3,rd));
+  else{const cs=c.rainbow||[c.mane];for(let i=0;i<6;i++)mesh(SPH,SM(cs[i%cs.length]),tl,0,-.08-i*.13,0,.1+i*.014,.11,.1+i*.014);}
+  let wings=null;
+  if(c.wings){const wm=new THREE.MeshStandardMaterial({color:c.wings,roughness:.8,side:THREE.DoubleSide,flatShading:true});
+    wings=[-1,1].map(sx=>{const w=grp(g,sx*.3,H+.36,-.15);if(sx>0)w.scale.x=-1;mesh(WIN,wm,w,0,0,0,1.5,1,1.4);const o=grp(w,-1.42,0,0);mesh(WOUT,wm,o,0,0,0,1.5,1,1.4);return {w,o};});}
+  g.userData={legs,tl,hd,wings,H,W,Dg,hx:hd.rotation.x,tx:tl.rotation.x};return g;}
+let beast=null;
+function migrateMount(){if(OLDM[D.mount])D.mount=OLDM[D.mount];if(D.mount&&D.mount!=='dino'&&!BEASTS[D.mount])D.mount='dino';if(Array.isArray(D.owned))D.owned=[...new Set(D.owned.map(i=>OLDM[i]||i))];}
+function setMount(){migrateMount();const m=D.mount||'dino',bc=BEASTS[m];rig.visible=!bc;board.visible=false;
+  if(riderObj){if(riderObj.parent)riderObj.parent.remove(riderObj);disposeGroup(riderObj);riderObj=null;}
+  if(beast){dino.remove(beast);disposeGroup(beast);beast=null;}
+  if(bc){const sk=SKINS.find(s=>s.id===D.skin);beast=buildBeast(bc,sk&&sk.id!=='green'?sk.c:bc.body);dino.add(beast);}
+  const rid=D.rider&&D.rider!=='none'?D.rider:null;
+  if(rid&&RIDERS[rid]){riderObj=riderMesh(rid);if(beast){riderObj.position.set(0,beast.userData.seat||beast.userData.H+.32,.05);beast.add(riderObj);}else{riderObj.position.set(0,.42,.05);torso.add(riderObj);}}}
+function mountAnim(r=1){
+  if(beast){const u=beast.userData,ph=PS.ph,a=PS.air,t=performance.now()/1000,gr=1-a;
+    u.legs.forEach(L=>{const s=Math.sin(ph+L.o);L.hip.rotation.x=s*.6*r*gr+a*(L.fr?.75:-.6);const b=Math.max(0,Math.sin(ph+L.o+1.3))*.95*r*gr;L.kn.rotation.x=(L.fr?-b:b*.7)+a*(L.fr?-1.2:.5);});
+    beast.position.y=Math.abs(Math.sin(ph))*.07*r*gr;beast.rotation.x=Math.sin(ph)*.05*r*gr-.08*a;
+    u.hd.rotation.x=u.hx+Math.sin(ph+.6)*.08*r;u.tl.rotation.x=u.tx-.35*r-.3*a;u.tl.rotation.z=Math.sin(t*(u.W?6:3))*.25;
+    if(u.wings){const f=a>.1?.25+Math.sin(t*15)*.75:.45+Math.sin(t*4)*.2*(.3+r);u.wings[0].w.rotation.z=-f;u.wings[1].w.rotation.z=f;u.wings[0].o.rotation.z=-f*.5;u.wings[1].o.rotation.z=f*.5;}
+    if(u.ts)u.ts.forEach((s,i)=>{if(i)s.rotation.y=Math.sin(t*3-i*.8)*.18;});}
+  if(riderObj){const s=Math.sin(PS.ph*2),ud=riderObj.userData;ud.arms.forEach((a,i)=>a.rotation.x=1.0+s*.06*(i?1:-1));if(ud.ub)ud.ub.rotation.x=-.12+s*.03;if(ud.cape)ud.cape.rotation.x=-(.2+.25*clamp(ATT/13+(G&&G.on?G.speed/18:0),0,1)+Math.sin(performance.now()/170)*.07+PS.air*.3);}}
+const setSkin=()=>dm.color.setHex((SKINS.find(s=>s.id===D.skin)||SKINS[0]).c);
+function applyLook(){D.items=D.items||{};setSkin();setScene(D.scene);setMount();}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
+addEventListener('resize',resize);
+
+/* ---------- 遊戲 ---------- */
+let G=null,last=performance.now();
+const TIME={1:10,2:15,3:20},WTIME=30,PTS={1:1,2:2,3:3},SPCAP={1:15,2:16,3:17,4:18,5:19,6:20};
+function start(){
+  clearObs();
+  if(!(U&&U.test)&&playGrade>D.grade+1)playGrade=D.grade;
+  D.items=D.items||{};const use=k=>{if((D.items[k]||0)>0){D.items[k]--;return 1;}return 0;};const xh=use('hint'),xs=use('shield'),xt=use('time'),xd=use('double');if(xh||xs||xt||xd)save();
+  G={on:true,ts:{},xt,dbl:xd,shield:xs,hints:3+xh,grade:playGrade,mode:modeOf(playGrade),lives:3,score:0,coins:0,correct:0,total:0,streak:0,maxStreak:0,written:0,qi:0,
+     phase:'run',toSpawn:3,spawnT:1,y:0,vy:0,duck:0,inv:0,t:0,log:[],cur:null,speed:Math.min(ATT,4),dist:0,jbuf:0};PS.boost=1;
+  $('home').classList.add('hidden');$('over').classList.add('hidden');$('hud').classList.remove('hidden');$('ctrl').classList.remove('hidden');
+  $('qbox').classList.add('hidden');$('pause').classList.add('hidden');$('msg').textContent='';$('qbox').classList.remove('invisible');$('ans').classList.remove('invisible');
+  showCtrl(false);updHud();
+}
+const obstacles=[];
+function spawn(){const bird=G.qi>=2&&Math.random()<.4;const o=bird?birdMesh():CTH.g();o.userData.bird=bird;o.position.z=-70;scene.add(o);obstacles.push(o);}
+function jump(){if(!G||!G.on||G.paused)return;if(G.y<=0.001){G.vy=10.5;G.y=.001;G.duck=0;PS.land=0;sfx('jump');}else if(G.vy<0&&G.y<.9)G.jbuf=.15;}
+function duck(){if(G&&G.on&&!G.paused){G.duck=.7;G.jbuf=0;if(G.y>0)G.vy=-18;}}
+function ask(){
+  D.tier=D.tier||{};const t=pickTopic(),lv=D.tier[t.n]||2;let q;
+  for(let k=0;k<5;k++){q=t.f(lv);if(q&&q.w&&q.w.length===2)break;}
+  q.lv=lv;q.topic=t.n;q.wr=!!q.wr;q.time=(q.wr?WTIME:TIME[lv])+(G.xt?5:0);q.left=q.time;q.hinted=false;G.cur=q;G.phase='q';
+  $('hintBox').classList.add('hidden');$('hintN').textContent=`(${G.hints})`;$('bHint').disabled=G.hints<=0;$('bHint').classList.toggle('opacity-40',G.hints<=0);
+  $('qtag').textContent=`${t.n}｜${TN[lv]}${q.wr?'・筆算':''}`;
+  if(lv===1){$('hintBox').textContent='🧭 熱身提示：'+hintOf(t.n);$('hintBox').classList.remove('hidden');}
+  $('qtext').innerHTML=html(q.q)+' = ?'.replace(' = ?',q.q.includes('?')?'':' = ?');
+  $('qtext').className='font-extrabold text-[#2d3526] py-1 leading-tight '+(q.q.length>18?'text-2xl':q.q.length>12?'text-3xl':'text-4xl');
+  $('tbar').style.transform='scaleX(1)';G.tbc='';
+  $('qbox').classList.remove('hidden');
+  const opts=shuf([q.a,...q.w]);q.opts=opts;$('ans').innerHTML='';
+  const mxl=Math.max(...opts.map(o=>String(o).length)),fz=mxl>9?'text-base':mxl>6?'text-xl':'text-2xl';
+  opts.forEach(o=>{const b=document.createElement('button');b.className='btn bg-white '+fz+' font-extrabold rounded-2xl py-5 px-1 leading-tight break-all shadow-xl text-[#2d3526] border-b-[6px] border-[#c9a46a] transition-opacity';b.innerHTML=html(o);b.dataset.val=o;b.onclick=()=>answer(o,b);$('ans').appendChild(b);});
+  showCtrl(true);
+}
+function answer(pick,btn){
+  if(!G||G.phase!=='q'||G.paused)return;const q=G.cur,ok=pick===q.a;G.total++;G.qi++;
+  G.log.push({q:q.q,pick:pick??'(超時)',a:q.a,ok,n:q.topic,o:q.opts||[]});
+  if(!(U&&U.test)){D.tp=D.tp||{};const tq=D.tp[q.topic]=D.tp[q.topic]||{c:0,t:0};tq.t++;if(ok)tq.c++;}
+  [...$('ans').children].forEach(b=>{b.disabled=true;if(b.dataset.val===q.a)b.classList.replace('bg-white','bg-emerald-400');});
+  D.tier=D.tier||{};const st=G.ts[q.topic]=G.ts[q.topic]||{r:0,w:0,u:0};let tm='';
+  const setT=v=>{D.tier[q.topic]=v;st.r=0;st.w=0;st.u=0;tm=v>q.lv?` ⬆️${TN[v]}`:` ⬇️${TN[v]}`;};
+  if(ok){G.correct++;G.streak++;G.maxStreak=Math.max(G.maxStreak,G.streak);if(q.wr)G.written++;
+    let p=(q.wr?5:PTS[q.lv])*10;if(q.hinted)p=Math.ceil(p/2);if(q.lv===3)p*=2;if(G.streak%3===0)p+=20;G.score+=p;G.coins+=q.wr?5:PTS[q.lv];
+    st.r++;st.w=0;st.u+=1-q.left/q.time;if(q.lv===1&&st.r>=3)setT(2);else if(q.lv===2&&st.r>=3&&st.u/st.r<.6)setT(3);
+    flash(`✅ +${p}${tm}`,'#16a34a');}
+  else{G.streak=0;if(btn){btn.classList.replace('bg-white','bg-red-400');btn.classList.add('shake');}
+    st.w++;st.r=0;st.u=0;if(st.w>=2&&q.lv>1)setT(q.lv-1);
+    flash((pick==null?'⏰ 超時':'❌ 再接再厲')+tm,'#dc2626');}
+  G.phase='cool';G.cool=1.1;updHud();
+}
+const HINTS=[
+ [/分數的比較|比較分數/,'同分母：分子大嘅就大；同分子：分母細嘅反而大；異分母：先通分或者化做小數再比較。'],
+ [/百分數、分數和小數/,'全部化做小數（或百分數）先比較，例如 3/4 = 0.75 = 75%。'],
+ [/近似/,'睇要求位數嘅下一位：4或以下捨去，5或以上進1。'],
+ [/整除/,'2：個位係雙數；5：個位係0或5；10：個位係0；3：各位數字加埋係3的倍數。'],
+ [/質數/,'質數只有1同自己兩個因數；合成數有超過兩個因數。1唔係質數亦唔係合成數。'],
+ [/假分數和帶分數/,'假分數化帶分數：分子 ÷ 分母，商係整數，餘數做新分子；帶分數化假分數：整數 × 分母 + 分子。'],
+ [/分解/,'諗：總數減去已知嗰個，就係 □。'],
+ [/比較|單雙/,'比較大小：先睇位數，再由最高位逐位比較。雙數個位係0、2、4、6、8；單數個位係1、3、5、7、9。'],
+ [/應用/,'求部分：全部 × 百分數；求百分之幾：部分 ÷ 全部 × 100%；增加 a%：原值 × (1 + a%)，減少 a%：原值 × (1 − a%)。'],
+ [/互化/,'小數化分數：按小數位做分母（0.25 = 25/100）再約簡；分數化小數：分子 ÷ 分母；化百分數就乘 100%。'],
+ [/分數四則/,'先計括號，再計乘除，最後計加減；異分母要先通分先加減，計完記得約簡。'],
+ [/有趣的/,'× 10、100、1000：小數點向右移 1、2、3 位；× 0.1、0.01：向左移 1、2 位（÷ 就調轉方向）。'],
+ [/四則/,'先計括號 ( )，再計乘 × 除 ÷，最後先計加 + 減 −（由左至右）。'],
+ [/百分/,'a% 即係 a/100。10% 即係除以10，50% 即係一半，25% 即係四分一。'],
+ [/異分母/,'先通分：揾兩個分母嘅公倍數做新分母，再加減分子，最後記得約簡。'],
+ [/同分母/,'分母唔變，只係加減分子。分子唔夠減就向整數借1（借1＝分母/分母）。'],
+ [/分數乘/,'分子乘分子、分母乘分母。帶分數要先化做假分數，計完再約簡。'],
+ [/分數除/,'除以一個分數＝乘佢嘅倒數（分子分母調轉），再約簡。'],
+ [/小數乘/,'先當整數咁乘，再數兩個數合共有幾多個小數位，答案就有幾多個小數位。'],
+ [/小數除/,'除數係小數，就將除數同被除數嘅小數點一齊向右移，變咗整數先除。'],
+ [/小數加減/,'對齊小數點再計，位數唔夠可以補0，例如 5 = 5.00。'],
+ [/倍數|因數/,'倍數：用乘法揾（k×1、k×2…）；最大公因數：兩個數都除得盡嘅最大數；最小公倍數：兩個數倍數入面最細嘅公共個。可以用短除法。'],
+ [/混合/,'有括號先計括號，再計乘除，最後計加減；只有加減就由左至右計。'],
+ [/乘/,'諗返乘數表；大數可以拆開計，例如 23 × 4 = 20 × 4 + 3 × 4。'],
+ [/除/,'諗：除數乘幾多先等於被除數？可以用乘法嚟驗算。'],
+ [/減/,'由個位開始減，唔夠減就向前一位借1當10；隔住0要再向前借。'],
+ [/加/,'由個位開始加，夠10就向前一位進1。'],
+];
+const hintOf=n=>(HINTS.find(h=>h[0].test(n))||[0,'慢慢計，計完再驗算一次。'])[1];
+$('bHint').onclick=()=>{if(!G||G.phase!=='q'||G.cur.hinted||G.hints<=0)return;const q=G.cur;q.hinted=true;G.hints--;
+  $('hintN').textContent=`(${G.hints})`;$('bHint').disabled=true;$('bHint').classList.add('opacity-40');
+  $('hintBox').textContent='💡 '+((HINTS.find(h=>h[0].test(q.topic))||[0,'慢慢計，計完再驗算一次。'])[1])+'（已刪走一個錯答案，今題得分減半）';$('hintBox').classList.remove('hidden');
+  const wb=[...$('ans').children].find(b=>!b.disabled&&b.dataset.val!==q.a);if(wb){wb.disabled=true;wb.style.opacity='.25';}
+  q.left=Math.min(q.time,q.left+5);};
+function flash(t,c){const m=$('msg');m.textContent=t;m.style.color=c;m.classList.remove('pop');void m.offsetWidth;m.classList.add('pop');clearTimeout(flash.t);flash.t=setTimeout(()=>m.textContent='',900);}
+function showCtrl(q){$('ans').classList.toggle('hidden',!q);$('jd').classList.toggle('hidden',q);}
+function updHud(){$('lives').textContent='❤️'.repeat(G.lives)+'🤍'.repeat(3-G.lives)+(G.shield?' 🛡️':'');$('score').textContent=G.score;$('gcoin').textContent=G.coins;$('streak').textContent=G.streak>=3?`🔥 連續答啱 ${G.streak} 題`:'';}
+function update(dt){
+  G.t+=dt;
+  const cap=SPCAP[G.grade]||18,tgt=(G.phase==='q'||G.phase==='cool')?6:Math.min(cap,10+G.qi*.35);
+  const acc=G.speed<tgt?(G.t<1.2?34:12):10;
+  G.speed+=Math.sign(tgt-G.speed)*Math.min(Math.abs(tgt-G.speed),acc*dt);
+  const sp=G.speed;G.dist+=sp*dt;
+  const wasAir=G.y>0;
+  G.vy-=(G.vy>0?30:44)*dt;G.y=Math.max(0,G.y+G.vy*dt);
+  if(G.y===0){if(wasAir){land(Math.min(1,-G.vy/16));if(G.jbuf>0){G.jbuf=0;G.vy=0;G.y=0;jump();}}if(G.y===0)G.vy=Math.max(0,G.vy);}
+  G.jbuf=Math.max(0,G.jbuf-dt);G.duck=Math.max(0,G.duck-dt);
+  runPose(dt,sp,true);
+  G.inv=Math.max(0,G.inv-dt);dino.visible=G.inv>0?Math.floor(G.t*14)%2===0:true;
+  worldMove(sp,dt);
+  for(let i=obstacles.length-1;i>=0;i--){const o=obstacles[i];o.position.z+=sp*dt;
+    if(o.userData.bird){const w=o.userData.w,ow=o.userData.o,ph=G.t*9+o.id,a=Math.sin(ph)*.6,b=Math.sin(ph-.9)*.55;w[0].rotation.z=a;w[1].rotation.z=-a;ow[0].rotation.z=b;ow[1].rotation.z=b;o.position.y=1.95-Math.sin(ph)*.08;o.rotation.z=Math.sin(G.t*2+o.id)*.08;}
+    if(!o.userData.done&&Math.abs(o.position.z)<.7){const hit=o.userData.bird?G.duck<=0:G.y<1.3;
+      if(hit&&G.inv<=0&&G.shield){o.userData.done=1;G.shield=0;G.inv=1.3;PS.shake=.25;flash('🛡️ 護盾擋咗！','#2563eb');updHud();}
+      else if(hit&&G.inv<=0){o.userData.done=1;G.lives--;G.inv=1.3;G.streak=0;G.speed*=.45;PS.shake=.4;sfx('hit');flash('💥 撞到喇！','#dc2626');updHud();if(G.lives<=0)return end();}}
+    if(o.position.z>8){scene.remove(o);disposeGroup(o);obstacles.splice(i,1);}}
+  if(G.phase==='run'){G.spawnT-=dt;if(G.toSpawn>0&&G.spawnT<=0){spawn();G.toSpawn--;G.spawnT=Math.max(1.0,1.6-G.qi*.03)+Math.random()*.5;}
+    if(G.toSpawn===0&&obstacles.length===0)ask();}
+  else if(G.phase==='q'){const q=G.cur;q.left-=dt;const r=Math.max(0,q.left/q.time),tb=$('tbar'),c=r>.5?'bg-emerald-500':r>.25?'bg-amber-500':'bg-red-500';tb.style.transform='scaleX('+r.toFixed(3)+')';if(G.tbc!==c){G.tbc=c;tb.className='h-full w-full origin-left '+c;}if(q.left<=0)answer(null);}
+  else if(G.phase==='cool'){G.cool-=dt;if(G.cool<=0){$('qbox').classList.add('hidden');showCtrl(false);G.phase='run';if(G.qi%5===0&&10+(G.qi-5)*.35<(SPCAP[G.grade]||18))setTimeout(()=>flash(10+G.qi*.35>=(SPCAP[G.grade]||18)?'⚡ 已到最高速度':'⚡ 加速！','#f97316'),950);G.toSpawn=2+Math.min(4,Math.floor(G.qi/3));G.spawnT=.6;}}
+}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(G&&G.on){if(!G.paused)update(dt);}else{const tg=PV?0:$('over').classList.contains('hidden')?13:0;ATT+=Math.sign(tg-ATT)*Math.min(Math.abs(tg-ATT),(tg>ATT?9:11)*dt);dino.visible=true;runPose(dt,ATT,false);worldMove(ATT,dt);
+  if(PV){if(!pvDrag)dino.rotation.y+=PV.spin*dt;cam.position.set(0,1.9,5.2);cam.lookAt(0,.6,0);}}renderer.render(scene,cam);requestAnimationFrame(loop);}
+
+function end(){
+  G.on=false;ATT=G.speed;clearObs();$('hud').classList.add('hidden');$('ctrl').classList.add('hidden');$('qbox').classList.add('hidden');
+  if(G.dbl)G.coins*=2;D.coins+=G.coins;const key=G.grade+'-'+G.mode,prev=D.best[key]||0,nb=G.score>prev;if(nb)D.best[key]=G.score;
+  {const S=statOf(),dk=dayKey(Date.now());S.g++;S.t+=G.total;S.c+=G.correct;S.d+=Math.round(G.t);S.ms=Math.max(S.ms||0,G.maxStreak);if(S.ld!==dk){S.days++;S.ld=dk;}}
+  D.hist.push({t:Date.now(),g:G.grade,mode:G.mode,score:G.score,correct:G.correct,total:G.total,ms:G.maxStreak,dur:Math.round(G.t)});if(D.hist.length>100)D.hist.shift();
+  D.wrong=(D.wrong||[]).filter(x=>x&&x.q).concat(G.log.filter(l=>!l.ok).map(l=>({q:l.q,a:l.a,p:l.pick,n:l.n,g:G.grade,t:Date.now()}))).slice(-20);
+  const nbad=BADGES.filter(b=>!D.badges.includes(b.id)&&b.ok(G));nbad.forEach(b=>D.badges.push(b.id));save(1);
+  if(!U.guest&&G.total>0){fb('runs/'+wkKey(),'POST',{who:uname(),cls:U.g+U.c,g:G.grade,mode:G.mode,score:G.score,correct:G.correct,total:G.total,ms:G.maxStreak,tp:G.log.reduce((m,l)=>{const k=l.n||'其他';m[k]=m[k]||[0,0];m[k][1]++;if(l.ok)m[k][0]++;return m;},{}),t:Date.now(),tiers:Object.fromEntries(Object.keys(G.ts).map(k=>[k,(D.tier||{})[k]||2]))}).then(rcClear).catch(e=>console.error(e));}
+  $('ovMode').textContent=`P${G.grade}・${G.mode}模式`;$('ovScore').textContent=G.score;$('ovCorrect').textContent=`${G.correct}/${G.total}`;$('ovCoin').textContent='+'+G.coins;
+  $('ovBest').textContent=nb&&G.score>0?`🏆 新紀錄！（之前最高 ${prev}）`:`最高紀錄：${D.best[key]||0}`;
+  $('ovBadges').innerHTML=nbad.map(b=>`<div class="inline-block bg-yellow-100 rounded-full px-3 py-1 m-1 text-sm font-bold pop">新徽章 ${b.n}</div>`).join('');
+  $('over').classList.remove('hidden');
+  startRedo(G.log.filter(l=>!l.ok));
+  autoSubmit();
+}
+function startRedo(list){
+  const box=$('ovWrong'),btns=$('ovBtns');
+  if(!list.length){box.innerHTML=G.total?'<div class="text-center text-emerald-600 font-bold">全部答啱，好叻！</div>':'';btns.classList.remove('hidden');return;}
+  btns.classList.add('hidden');let i=0,miss=0,fixed=0;
+  const show=()=>{
+    if(i>=list.length){box.innerHTML=`<div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-center"><div class="text-3xl">🎉</div><div class="font-extrabold text-emerald-700">錯題全部改正！</div><div class="text-xs text-gray-500">第一次就改啱 ${fixed} / ${list.length} 題</div></div>`;btns.classList.remove('hidden');return;}
+    const l=list[i],opts=shuf([...(l.o&&l.o.length?l.o:[l.a])]);miss=0;
+    box.innerHTML=`<div class="rounded-2xl border-2 border-amber-200 bg-amber-50/60 p-3"><div class="flex justify-between text-xs font-bold text-amber-800"><span>✏️ 改正錯題</span><span>${i+1} / ${list.length}</span></div><div class="text-[11px] text-gray-500 mt-1">${esc(l.n||'')}・上次揀：${html(esc(l.pick))}</div><div class="text-2xl font-extrabold text-center py-3">${html(esc(l.q))}${String(l.q).includes('?')?'':' = ?'}</div><div id="rdO" class="grid grid-cols-3 gap-2"></div><div id="rdH" class="text-sm text-amber-900 mt-2 min-h-[20px]"></div></div><div class="text-[11px] text-gray-500 mt-1 text-center">要改啱晒錯題，先可以再玩或者返主頁</div>`;
+    opts.forEach(o=>{const b=document.createElement('button');b.className='btn bg-white text-xl font-extrabold rounded-2xl py-3 border-b-4 border-[#c9a46a] shadow';b.innerHTML=html(esc(o));
+      b.onclick=()=>{if(o===l.a){b.classList.replace('bg-white','bg-emerald-400');[...$('rdO').children].forEach(x=>x.disabled=true);if(!miss)fixed++;$('rdH').textContent='✅ 啱喇！';setTimeout(()=>{i++;show();},700);}
+        else{miss++;b.disabled=true;b.classList.replace('bg-white','bg-red-300');b.classList.add('shake');$('rdH').textContent='❌ 再諗下：'+hintOf(l.n||'');}};
+      $('rdO').appendChild(b);});
+  };
+  show();
+}
+async function autoSubmit(){
+  const g=G,b=$('bSubmit'),m=$('subMsg'),say=(t,c)=>{m.textContent=t;m.className='text-xs mt-3 '+c;};b.classList.add('hidden');
+  if(!U||U.guest||!g||!g.total)return say(U&&U.test?'🧪 測試模式唔會提交成績':U&&U.guest?'訪客模式唔會提交成績':'','text-gray-500');
+  if(typeof window.sayoSubmit!=='function')return say('☁️ 成績已記錄，老師可以喺後台睇到','text-gray-500');
+  say('📤 自動提交成績中…','text-gray-500');b.disabled=true;
+  let r;try{r=await window.sayoSubmit({responses:[
+    {question:'學生',answer:uname(),type:'text'},
+    {question:'遊戲總結',answer:`P${g.grade}（${g.mode}）分數 ${g.score}，答啱 ${g.correct}/${g.total}，最長連續答啱 ${g.maxStreak} 題`,type:'summary'},
+    ...g.log.map(l=>({question:l.q.includes('?')?l.q:l.q+' = ?',answer:l.pick,type:'multiple-choice'}))]});}catch(e){console.error(e);r={ok:false,message:e.message};}
+  b.disabled=false;
+  if(r&&r.ok===true)say('✅ 成績已自動提交畀老師','text-emerald-600 font-bold');
+  else{say('⚠️ 自動提交失敗'+(r&&r.message?'：'+r.message:'')+'，請撳下面再試','text-red-600');b.classList.remove('hidden');}
+}
+$('bSubmit').onclick=autoSubmit;
+
+/* ---------- 主頁 ---------- */
+function renderHome(){
+  $('hcoin').textContent=D.coins;$('who').textContent=uname();renderSign();
+  $('gradeBtns').innerHTML='';
+  if(!U.test&&playGrade>D.grade+1)playGrade=D.grade;
+  for(let g=1;g<=6;g++){const b=document.createElement('button');const ok=U.test||g<=D.grade+1;
+    b.className='btn rounded-xl py-2 font-extrabold border-2 '+(g===playGrade?'bg-[#3b4632] text-white border-[#3b4632] shadow-md':ok?'bg-white text-[#3b4632] border-[#e3d8c3]':'bg-gray-50 text-gray-300 border-transparent');
+    b.textContent=ok?'P'+g:'🔒';b.disabled=!ok;if(ok)b.onclick=()=>{playGrade=g;renderHome();};$('gradeBtns').appendChild(b);}
+  const m=modeOf(playGrade);
+  $('modeTip').innerHTML=(m==='本級'?'<span class="text-emerald-700 font-bold">📘 本級模式</span>':m==='溫習'?`<span class="text-sky-700 font-bold">🔁 溫習模式（P${playGrade} 全部課題已開放）</span>`:'<span class="text-purple-700 font-bold">🚀 挑戰模式（成績分開計）</span>')+`<div class="text-xs text-gray-500 mt-1">${D.grade>1?`溫習：可以玩 P1${D.grade>2?' 至 P'+(D.grade-1):''} 全部課題　`:''}${D.grade<6?`挑戰：只可以上一級 P${D.grade+1}`:''}</div>`;
+  const now=new Date();
+  const rv=m==='溫習',sel=REV[playGrade]||[];
+  $('topicList').innerHTML=(rv?`<div class="text-xs text-sky-700 font-bold mb-2">🔁 點選要溫嘅課題（唔揀＝全部課題隨機出）${sel.length?'・已揀 '+sel.length+' 個':''}</div>`:'')+T.filter(t=>t.g===playGrade).map(t=>{const d=topicDate(t),o=U.test||rv||d<=now;
+    const tv=(D.tier||{})[t.n]||2,tc=['','bg-sky-100 text-sky-700','bg-emerald-100 text-emerald-700','bg-violet-100 text-violet-700'][tv];
+    if(rv){const on=sel.includes(t.n);return `<button data-rv="${t.n}" class="btn w-full flex items-center gap-2 py-2 px-2 mb-1 rounded-xl border-2 text-left ${on?'bg-sky-50 border-sky-400':'bg-white border-[#efe7d8]'}"><span class="w-5 text-center">${on?'☑️':'⬜'}</span><span class="flex-1 min-w-0 font-semibold">${t.n}</span><span class="chip ${tc}">${TN[tv]}</span></button>`;}
+    return `<div class="flex items-center gap-2 py-1.5 border-b border-[#f1eadc] last:border-0 ${o?'':'opacity-60'}"><span class="w-5 text-center">${o?'✅':'🔒'}</span><span class="flex-1 min-w-0 ${o?'text-[#2d3526] font-semibold':'text-gray-500'}">${t.n}</span>${o?`<span class="chip ${tc}">${TN[tv]}</span>`:`<span class="chip bg-gray-100 text-gray-500">${d.getMonth()+1}月${d.getDate()}日開放</span>`}</div>`;}).join('')+`<div class="text-[11px] text-gray-500 pt-2">📅 今日係學年第 ${curWeek()} 周</div>`+
+    (!U.test&&!rv&&T.filter(t=>t.g===playGrade).every(t=>topicDate(t)>now)?'<div class="text-xs text-amber-700">（未到開放日期，暫時先出第一個課題）</div>':'');
+  document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const s=REV[playGrade]=REV[playGrade]||[],n=b.dataset.rv,i=s.indexOf(n);if(i>=0)s.splice(i,1);else s.push(n);renderHome();});
+  const allT=T.filter(t=>t.g===playGrade),oc=allT.filter(t=>U.test||rv||topicDate(t)<=now).length;
+  $('tpSum').textContent=TOPEN?'':rv?(sel.length?`已揀 ${sel.length} 個課題`:'全部課題隨機出'):`已開放 ${oc}／${allT.length} 個`;
+  $('topicList').classList.toggle('hidden',!TOPEN);
+  $('tpTog').textContent=TOPEN?'收起 ▲':rv?'揀課題 ▼':'顯示進度 ▼';
+  $('tpTogRow').onclick=()=>{TOPEN=!TOPEN;renderHome();};
+}
+const dayStr=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const signReward=n=>Math.min(30,5+(n-1)*5);
+function renderSign(){const box=$('signBox');if(!box)return;if(!U||(U.guest&&!U.test)){box.innerHTML='';return;}const t=dayStr(new Date());
+  const strip=(n,done)=>{const pos=((n-1)%7)+1;return `<div class="grid grid-cols-7 gap-1 mt-2">${[1,2,3,4,5,6,7].map(i=>`<div class="rounded-lg py-1 text-center text-[10px] font-bold ${i<pos||(done&&i===pos)?'bg-emerald-500 text-white':i===pos?'bg-orange-400 text-white':'bg-[#f6f1e7] text-gray-500'}">第${i}日<br>${i===7?'💡':'🪙'+signReward(n-pos+i)}</div>`).join('')}</div>`;};
+  if(D.lastSign===t){box.innerHTML=`<div class="card p-3 text-center text-sm font-bold text-[#3b4632]">✅ 今日已簽到・連續 ${D.signStreak} 日<div class="text-xs font-normal text-gray-500">聽日再嚟可以攞 🪙 ${signReward(D.signStreak+1)}</div>${strip(D.signStreak,true)}</div>`;return;}
+  const y=new Date();y.setDate(y.getDate()-1);const next=D.lastSign===dayStr(y)?D.signStreak+1:1,rw=signReward(next),gift=next%7===0,big=next%30===0;
+  box.innerHTML=`<div class="card p-3"><button id="bSign" class="btn w-full bg-gradient-to-r from-rose-400 to-amber-400 text-white font-extrabold rounded-xl py-3 shadow-md">📅 每日簽到：第 ${next} 日　🪙 +${rw}${gift?' ＋ 💡提示卡':''}${big?' ＋ 🪙100':''}</button>${strip(next,false)}<div class="text-[11px] text-center text-[#3b4632]/70 mt-1">連續簽到獎勵越嚟越多，每7日送提示卡，連續30日再送100金幣；斷咗就由第1日重新計</div></div>`;
+  $('bSign').onclick=()=>{D.lastSign=t;D.signStreak=next;D.coins+=rw+(big?100:0);if(gift){D.items=D.items||{};D.items.hint=Math.min(3,(D.items.hint||0)+1);}if(next>=7&&!D.badges.includes('sign7'))D.badges.push('sign7');save(1);renderHome();};}
+const LG={g:null,c:null};
+function renderLogin(){
+  $('lgG').innerHTML='';$('lgC').innerHTML='';
+  [1,2,3,4,5,6].forEach(g=>{const b=document.createElement('button');const on=LG.g===g;
+    b.className='btn rounded-xl py-2.5 text-xl font-extrabold border-2 '+(on?'bg-[#3b4632] text-white border-[#3b4632] shadow-md':'bg-white text-[#3b4632] border-[#e3d8c3]');
+    b.textContent=g;b.onclick=()=>{LG.g=g;renderLogin();};$('lgG').appendChild(b);});
+  ['信','望','愛'].forEach(c=>{const b=document.createElement('button');const on=LG.c===c;
+    b.className='btn rounded-xl py-2.5 text-xl font-extrabold border-2 '+(on?'bg-[#e9a23b] text-white border-[#e9a23b] shadow-md':'bg-white text-[#8a6a2f] border-[#e3d8c3]');
+    b.textContent=c;b.onclick=()=>{LG.c=c;renderLogin();};$('lgC').appendChild(b);});
+  const s=$('lgN'),ready=LG.g&&LG.c,keep=s.value;
+  s.disabled=!ready;
+  s.innerHTML=ready?'<option value="">請選擇學號</option>'+Array.from({length:40},(_,i)=>`<option value="${i+1}">${i+1} 號</option>`).join(''):'<option value="">請先選擇年級及班別</option>';
+  if(ready&&keep)s.value=keep;
+  s.className='w-full border-2 rounded-2xl px-3 py-3 text-lg text-center font-bold outline-none '+(ready?'border-[#3b4632]/40 bg-white text-[#2d3526]':'border-gray-200 bg-slate-50 text-gray-400');
+  $('bLogin').disabled=!(ready&&s.value);
+}
+$('lgN').onchange=()=>{$('bLogin').disabled=!$('lgN').value;};
+async function enter(u){
+  U=u;D=newD();
+  if(!u.guest){let loc=null,c=null;CLOUD=true;if(FB){try{const s=await fb('settings/anchors');if(s)A={...DEF_ANCHORS,...s};}catch(e){console.error(e);}}try{const raw=await window.sayoStorage.getItem(ukey());if(raw)loc=JSON.parse(raw);}catch(e){console.error(e);}
+    if(FB){try{c=await fb('students/'+encodeURIComponent(ukey()));sync('☁️ 已讀取雲端紀錄');}catch(e){console.error(e);CLOUD=false;sync('⚠️ 讀唔到雲端紀錄，今次只儲存喺呢部機');}}
+    const rs=+A.resetAt||0,fresh=x=>x&&(+x.ut||0)>=rs;if(!fresh(loc))loc=null;if(!fresh(c))c=null;
+    const src=c&&(!loc||(+c.ut||0)>=(+loc.ut||0))?c:loc;if(src)D={...D,...src};delete D.pin;
+    window.sayoStorage.setItem('dinoLast',JSON.stringify({g:u.g,c:u.c,no:u.no})).catch(e=>console.error(e));}
+  D.grade=u.g;playGrade=u.g;applyLook();save();
+  $('login').classList.add('hidden');$('home').classList.remove('hidden');renderHome();
+}
+async function doLogin(){
+  const no=+$('lgN').value;
+  if(!LG.g||!LG.c||!no){$('lgMsg').textContent='請揀年級、班別同學號';return;}
+  $('lgMsg').textContent='登入緊…';$('bLogin').disabled=true;
+  await enter({g:LG.g,c:LG.c,no});$('lgMsg').textContent='';$('bLogin').disabled=false;
+}
+$('bLogin').onclick=doLogin;
+$('bGuest').onclick=()=>{if(!LG.g){$('lgMsg').textContent='訪客都要先揀年級';return;}$('lgMsg').textContent='';enter({g:LG.g,c:'',no:0,guest:true});};
+$('bTeach').onclick=()=>openTeach();
+$('bBoard').onclick=()=>openBoard(LG.g||3);
+let ES=null,boardG=3,BT='solo',BK='score',BP='week';
+const BKS={solo:[['score','⭐ 最高分'],['prog','📈 進步之星'],['acc','🎯 正確率'],['part','📅 參與率'],['streak','🔥 最長連續'],['master','💎 大師關']],cls:[['cpart','👥 班參與率'],['cprog','📈 班平均進步'],['ctot','🧠 全班答啱']],mp:[['coop','🤝 合作最高分'],['fast','⚡ 合作最快'],['wins','⚔️ 冠軍次數'],['rank','🥈 平均名次'],['pair','💞 最佳拍檔']]};
+const BPN={week:'今個星期',month:'今個月',term:'全學期'};
+const BNOTE={prog:'近5局平均正確率減首5局平均正確率，至少玩夠10局先計。',acc:'答過30題或以上先計。',part:'有玩嘅日數 ÷ 上學日（星期一至五）。',master:'有幾多個課題升到大師關。',cpart:'有玩過嘅人數 ÷ 全班人數（老師後台設定）。',cprog:'全班已上榜同學嘅進步平均數。',fast:'合作完成20題用幾耐，越快越前。',rank:'至少玩5場先計，數字越細越好。',pair:'一齊合作攞過最高分嘅兩位同學。'};
+const pStart=p=>{const n=new Date();if(p==='week'){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7));return d;}if(p==='month')return new Date(n.getFullYear(),n.getMonth(),1);return syStart();};
+const wdays=s=>{let c=0;const d=new Date(s),n=new Date();while(d<=n){const w=d.getDay();if(w&&w<6)c++;d.setDate(d.getDate()+1);}return Math.max(1,c);};
+const csize=c=>{const m=String(A.cszTxt||'').match(new RegExp(c+'\\s*[=＝:]\\s*(\\d+)'));return m?+m[1]:(+A.csz||30);};
+const grpBy=(a,k)=>{const m={};a.forEach(r=>{const x=r[k];if(x!=null)(m[x]=m[x]||[]).push(r);});return m;};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();};
+function statOf(){if(!D.stat){const H=(D.hist||[]).filter(x=>x&&x.t);D.stat={g:H.length,t:H.reduce((s,x)=>s+(+x.total||0),0),c:H.reduce((s,x)=>s+(+x.correct||0),0),d:H.reduce((s,x)=>s+(+x.dur||0),0),ms:Math.max(0,...H.map(x=>+x.ms||0)),days:new Set(H.map(x=>dayKey(x.t))).size,ld:H.length?dayKey(H[H.length-1].t):''};}return D.stat;}
+const accOf=r=>(+r.correct||0)/(+r.total||1);
+const progOf=l=>{l=l.filter(r=>+r.total>0).sort((a,b)=>a.t-b.t);if(l.length<10)return null;const av=a=>a.reduce((s,r)=>s+accOf(r),0)/a.length;return Math.round((av(l.slice(-5))-av(l.slice(0,5)))*100);};
+function boardRows(k,runs,team,s0){
+  const solo=runs.filter(r=>r.mode==='本級'||r.mode==='挑戰'),S=grpBy(solo,'who'),AL=grpBy(runs,'who'),out=[];
+  const add=(n,v,d)=>out.push({n,v,d}),sg=v=>(v>0?'+':'')+v;
+  if(k==='score')for(const w in S){const v=Math.max(...S[w].map(r=>+r.score||0));if(v)add(w,v,v+' 分');}
+  if(k==='prog')for(const w in S){const p=progOf(S[w]);if(p!=null)add(w,p,sg(p)+' 個百分點');}
+  if(k==='acc')for(const w in S){const t=S[w].reduce((s,r)=>s+(+r.total||0),0),c=S[w].reduce((s,r)=>s+(+r.correct||0),0);if(t>=30){const v=Math.round(c/t*100);add(w,v,v+'%');}}
+  if(k==='part'){const d=wdays(s0);for(const w in AL){const n=new Set(AL[w].map(r=>dayKey(r.t))).size,v=Math.min(100,Math.round(n/d*100));add(w,v,v+'%（'+n+'/'+d+'日）');}}
+  if(k==='streak')for(const w in S){const v=Math.max(0,...S[w].map(r=>+r.ms||0));if(v)add(w,v,v+' 題');}
+  if(k==='master')for(const w in AL){const tm={};AL[w].filter(r=>r.tiers).sort((a,b)=>a.t-b.t).forEach(r=>Object.assign(tm,r.tiers));const v=Object.values(tm).filter(x=>+x===3).length;if(v)add(w,v,v+' 個課題');}
+  if(k==='cpart'||k==='cprog'||k==='ctot'){const C=grpBy(runs,'cls');for(const c in C){const L=C[c];
+    if(k==='cpart'){const n=new Set(L.map(r=>r.who)).size,z=csize(c),v=Math.min(100,Math.round(n/z*100));add(c,v,v+'%（'+n+'/'+z+'人）');}
+    if(k==='cprog'){const ps=Object.values(grpBy(L.filter(r=>r.mode==='本級'||r.mode==='挑戰'),'who')).map(progOf).filter(x=>x!=null);if(ps.length){const v=Math.round(ps.reduce((a,b)=>a+b,0)/ps.length);add(c,v,sg(v)+' 個百分點（'+ps.length+'人）');}}
+    if(k==='ctot'){const v=L.reduce((s,r)=>s+(+r.correct||0),0);if(v)add(c,v,v+' 題');}}}
+  if(k==='coop')team.forEach(x=>add(x.names,+x.score||0,(+x.score||0)+' 分'));
+  if(k==='fast')team.filter(x=>+x.dur>0).forEach(x=>add(x.names,+x.dur,Math.floor(x.dur/60)+'分'+(x.dur%60)+'秒'));
+  const B=grpBy(runs.filter(r=>r.mode==='對戰'&&+r.rank>0),'who');
+  if(k==='wins')for(const w in B){const v=B[w].filter(r=>+r.rank===1).length;if(v)add(w,v,v+' 次冠軍');}
+  if(k==='rank')for(const w in B)if(B[w].length>=5){const v=Math.round(B[w].reduce((s,r)=>s+(+r.rank),0)/B[w].length*10)/10;add(w,v,'平均第 '+v+' 名（'+B[w].length+'場）');}
+  if(k==='pair'){const m={};team.forEach(x=>{const ns=String(x.names||'').split('、').filter(Boolean);for(let i=0;i<ns.length;i++)for(let j=i+1;j<ns.length;j++){const key=[ns[i],ns[j]].sort().join(' ＋ ');m[key]=Math.max(m[key]||0,+x.score||0);}});for(const p in m)add(p,m[p],m[p]+' 分');}
+  const asc=k==='fast'||k==='rank';out.sort((a,b)=>asc?a.v-b.v:b.v-a.v);return out;
+}
+async function openBoard(g,force){
+  boardG=g;
+  if(!FB)return modal('🏆 排行榜','<div class="text-gray-500 py-6 text-center">老師未連接雲端，暫時未有排行榜。</div>');
+  modal('🏆 排行榜','<div class="text-center text-gray-400 py-6">載入緊…</div>');
+  let runs=[],team=[];
+  try{const [a,b]=await Promise.all([loadRuns(BP,force),fb('teamBoard')]);runs=a;team=Object.values(b||{});}catch(e){console.error(e);return modal('🏆 排行榜','<div class="text-red-600 py-6 text-center">讀取失敗：'+esc(e.message)+'</div>');}
+  if($('modal').classList.contains('hidden'))return;
+  const s0=Math.max(+pStart(BP),+A.resetAt||0);runs=runs.filter(r=>r&&+r.g===g&&(+r.t||0)>=s0);team=team.filter(x=>x&&+x.g===g&&(+x.t||0)>=s0);
+  if(!BKS[BT].some(x=>x[0]===BK))BK=BKS[BT][0][0];
+  const rows=boardRows(BK,runs,team,s0),me=U&&!U.guest?(BT==='cls'?U.g+U.c:uname()):null,grpK=BK==='coop'||BK==='fast'||BK==='pair';
+  const mi=me?rows.findIndex(r=>grpK?String(r.n).split(/、| ＋ /).includes(me):r.n===me):-1;
+  const pill=(attr,k,v,on,c)=>`<button ${attr}="${k}" class="btn shrink-0 rounded-full px-3 py-1 text-sm font-bold ${on?c:'bg-gray-100 text-gray-700'}">${v}</button>`;
+  modal('🏆 排行榜',
+   `<div class="grid grid-cols-3 gap-1 mb-2">${[['solo','👤 個人'],['cls','🏫 班際'],['mp','🎮 連機']].map(([k,v])=>`<button data-bt="${k}" class="btn rounded-xl py-2 font-bold ${k===BT?'bg-[#3b4632] text-white':'bg-gray-100'}">${v}</button>`).join('')}</div>`+
+   `<div class="flex gap-1 overflow-x-auto pb-1 mb-2">${BKS[BT].map(([k,v])=>pill('data-bk',k,v,k===BK,'bg-amber-400 text-amber-900')).join('')}</div>`+
+   `<div class="flex gap-1 mb-2">${Object.entries(BPN).map(([k,v])=>pill('data-bp',k,v,k===BP,'bg-sky-500 text-white')).join('')}</div>`+
+   `<div class="grid grid-cols-6 gap-1 mb-3">${[1,2,3,4,5,6].map(k=>`<button data-bg="${k}" class="btn rounded-lg py-1 font-bold text-sm ${k===g?'bg-[#3b4632] text-white':'bg-gray-100'}">P${k}</button>`).join('')}</div>`+
+   (rows.length?rows.slice(0,20).map((r,i)=>`<div class="flex items-center gap-2 border-b py-2 ${i===mi?'bg-yellow-50':''}"><span class="w-8 text-center font-black">${['🥇','🥈','🥉'][i]||i+1}</span><span class="flex-1 font-bold text-sm">${esc(r.n)}</span><b class="text-right text-sm">${esc(r.d)}</b></div>`).join(''):'<div class="text-gray-400 text-center py-6">呢個時段未有紀錄</div>')+
+   (me?`<div class="mt-2 text-center font-bold text-[#3b4632]">${mi>=0?(mi<20?'🎉 你喺榜上第 '+(mi+1)+' 名':'你排第 '+(mi+1)+' 名，加油！'):'你未上呢個榜，繼續努力！'}</div>`:'')+
+   `<div class="text-xs text-gray-400 mt-3">${BNOTE[BK]?BNOTE[BK]+'<br>':''}${BPN[BP]}・P${g}・只顯示頭20名。個人榜按本級同挑戰計，溫習同訪客不計。</div>`+
+   `<button id="bdRe" class="btn w-full mt-3 bg-gray-100 font-bold rounded-xl py-2">🔄 重新整理</button>`);
+  document.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>openBoard(+b.dataset.bg));
+  document.querySelectorAll('[data-bt]').forEach(b=>b.onclick=()=>{BT=b.dataset.bt;BK=BKS[BT][0][0];openBoard(g);});
+  document.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{BK=b.dataset.bk;openBoard(g);});
+  document.querySelectorAll('[data-bp]').forEach(b=>b.onclick=()=>{BP=b.dataset.bp;openBoard(g);});
+  $('bdRe').onclick=()=>openBoard(g,true);
+}
+$('bLogout').onclick=()=>{U=null;D=newD();applyLook();$('home').classList.add('hidden');$('login').classList.remove('hidden');renderLogin();};
+$('bStart').onclick=start;$('bAgain').onclick=start;
+function pauseGame(){if(!G||!G.on||G.paused)return;G.paused=true;
+  $('psInfo').textContent=`P${G.grade}・${G.mode}模式・已答 ${G.total} 題`;$('psScore').textContent=G.score;$('psCorrect').textContent=`${G.correct}/${G.total}`;$('psLives').textContent='❤️'.repeat(G.lives)||'—';
+  if(AC&&wG){wG.gain.setTargetAtTime(0,AC.currentTime,.05);wLast=-1;}$('qbox').classList.add('invisible');$('ans').classList.add('invisible');$('pause').classList.remove('hidden');}
+function resumeGame(){if(!G||!G.paused)return;$('pause').classList.add('hidden');$('qbox').classList.remove('invisible');$('ans').classList.remove('invisible');last=performance.now();G.paused=false;}
+function quitRun(){if(!G)return;G.on=false;G.paused=false;ATT=0;clearObs();dino.visible=true;
+  ['pause','hud','ctrl','qbox'].forEach(id=>$(id).classList.add('hidden'));$('msg').textContent='';$('home').classList.remove('hidden');renderHome();}
+$('bPause').onclick=pauseGame;$('bResume').onclick=resumeGame;
+$('bRestart').onclick=()=>{$('pause').classList.add('hidden');if(G){G.on=false;G.paused=false;}start();};
+$('bQuit').onclick=quitRun;
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();fbFlush();}});
+$('bHome').onclick=()=>{$('over').classList.add('hidden');$('home').classList.remove('hidden');renderHome();};
+$('bJump').addEventListener('pointerdown',e=>{e.preventDefault();jump();});
+$('bDuck').addEventListener('pointerdown',e=>{e.preventDefault();duck();});
+let ty=null;stage.addEventListener('touchstart',e=>{ty=e.touches[0].clientY;},{passive:true});
+stage.addEventListener('touchend',e=>{if(ty==null)return;const dy=e.changedTouches[0].clientY-ty;if(dy<-30)jump();else if(dy>30)duck();ty=null;},{passive:true});
+addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='p'||e.key==='P'){if(G&&G.on)G.paused?resumeGame():pauseGame();return;}if(e.key==='ArrowUp'||e.key===' ')jump();if(e.key==='ArrowDown')duck();
+  if(G&&G.phase==='q'&&['1','2','3'].includes(e.key)){const b=$('ans').children[+e.key-1];b&&b.click();}});
+
+/* ---------- 彈窗 ---------- */
+const modal=(t,h,w)=>{const a=$('app'),was=a.classList.contains('wide');a.classList.toggle('wide',!!w);if(was!==!!w)resize();$('mTitle').textContent=t;$('mBody').innerHTML=h;$('modal').classList.remove('hidden');};
+$('mClose').onclick=()=>{$('modal').classList.add('hidden');if($('app').classList.contains('wide')){$('app').classList.remove('wide');resize();}if(ES){ES.close();ES=null;}if(U)renderHome();};
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>({shop:openStore,rec:openRec,teach:openTeach,board:()=>openBoard(D.grade)})[b.dataset.open]());
+const CATS={pack:'🎁 套裝',scene:'🏞️ 場景',mount:'🦄 坐騎',rider:'🧑‍🏫 騎手',skin:'🎨 顏色',item:'🎒 道具',badge:'🏅 徽章'};
+let shopTab='pack';
+const sumP=s=>s.gives.reduce((t,id)=>t+((SHOP.find(x=>x.id===id)||{}).p||0),0);
+const itemOpen=s=>!s.a||(U&&U.test)||unlockDate(s)<=new Date();
+function openStore(msg=''){
+  D.items=D.items||{};
+  const tabs=`<div class="flex gap-1 overflow-x-auto pb-1 mb-3">${Object.entries(CATS).map(([k,v])=>`<button data-tab="${k}" class="btn shrink-0 rounded-full px-3 py-1 text-sm font-bold ${k===shopTab?'bg-[#3b4632] text-white':'bg-gray-100 text-gray-700'}">${v}</button>`).join('')}</div>`;
+  let list;
+  if(shopTab==='badge')list='<div>'+BADGES.map(b=>`<span class="inline-block rounded-full px-3 py-1 m-1 text-sm ${D.badges.includes(b.id)?'bg-yellow-100 font-bold':'bg-gray-100 text-gray-400'}">${b.n}</span>`).join('')+'</div>';
+  else list='<div class="space-y-2">'+SHOP.filter(s=>s.cat===shopTab).map(s=>{
+    const isItem=s.cat==='item',isPack=s.cat==='pack',own=isPack?s.gives.every(id=>D.owned.includes(id)):!isItem&&(s.p===0||D.owned.includes(s.id)),on=!isItem&&D[s.cat]===s.id,open=itemOpen(s),need=s.need&&!D.badges.includes(s.need),cnt=isItem?(D.items[s.id]||0):0;
+    let label,cls,sub=s.d||'';
+    if(isPack&&own){label='已擁有';cls='bg-gray-200 text-gray-600';}
+    else if(on){label='使用中';cls='bg-gray-200 text-gray-600';}
+    else if(own){label='使用';cls='bg-emerald-600 text-white';}
+    else if(!open){const d=unlockDate(s);label='🔒';cls='bg-gray-100 text-gray-400';sub=`${d.getMonth()+1}月${d.getDate()}日上架`;}
+    else if(need){label='🔒';cls='bg-gray-100 text-gray-400';sub='要先攞到徽章：'+((BADGES.find(b=>b.id===s.need)||{}).n||'');}
+    else if(isItem&&cnt>=3){label='已滿';cls='bg-gray-100 text-gray-400';}
+    else{label='🪙 '+s.p;cls=D.coins>=s.p?'bg-amber-500 text-white':'bg-gray-100 text-gray-400';}
+    if(isItem)sub=(sub?sub+'・':'')+`持有 ${cnt}/3`;
+    if(s.cat==='scene'&&TH[s.id])sub=(sub?sub+'<br>':'')+`障礙：${TH[s.id].on}、${TH[s.id].fn}`;
+    if(isPack&&open&&!own)sub+=`<br><s>原價 ${sumP(s)}</s> <b class="text-red-500">慳 ${sumP(s)-s.p}</b>`;
+    const tier=s.p===0?'':s.p<100?'💚 平價':s.p<300?'💙 中價':s.p<700?'💜 高級':'👑 珍藏';
+    const icon=s.c!=null?`<div class="w-11 h-11 rounded-xl shrink-0" style="background:#${s.c.toString(16).padStart(6,'0')}"></div>`:`<div class="w-11 h-11 rounded-xl shrink-0 bg-[#f3ead8] flex items-center justify-center text-2xl">${s.e}</div>`;
+    return `<div class="flex items-center gap-3 border rounded-2xl p-2 ${open?'':'opacity-70'}">${icon}<div class="flex-1 min-w-0"><div class="font-bold">${s.n} <span class="text-[10px] font-normal text-gray-400">${tier}</span></div><div class="text-xs text-gray-500">${sub}</div></div>${['scene','mount','rider','skin'].includes(s.cat)?`<button data-pv="${s.id}" aria-label="預覽" class="btn shrink-0 w-10 h-10 rounded-xl bg-sky-100 text-sky-700 text-lg">👀</button>`:''}<button data-buy="${s.id}" class="btn shrink-0 px-3 py-2 rounded-xl font-bold ${cls}">${label}</button></div>`;}).join('')+'</div>';
+  modal('🛒 商店',`<div class="mb-2">🪙 你有 <b>${D.coins}</b> 金幣${U&&U.guest?' <span class="text-xs text-amber-700">（訪客買嘅嘢唔會儲存）</span>':''}</div>`+tabs+list+`<div class="text-sm text-center h-5 mt-2 ${msg.startsWith('✅')?'text-emerald-600':'text-red-600'}">${msg}</div><div class="text-xs text-gray-400">新貨會跟住學期陸續上架，記得繼續練習儲金幣！</div>`);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{shopTab=b.dataset.tab;openStore();});
+  document.querySelectorAll('[data-pv]').forEach(b=>b.onclick=()=>openPreview(b.dataset.pv));
+  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const s=SHOP.find(x=>x.id===b.dataset.buy);
+    if(s.cat==='pack'){if(s.gives.every(id=>D.owned.includes(id)))return;if(!itemOpen(s))return openStore('未上架，到時再嚟啦！');if(s.need&&!D.badges.includes(s.need))return openStore('要先攞到指定徽章');if(D.coins<s.p)return openStore('金幣唔夠，繼續練習儲金幣啦！');D.coins-=s.p;s.gives.forEach(id=>{if(!D.owned.includes(id))D.owned.push(id);});save(1);return openStore('✅ 買咗'+s.n+'，可以喺各分類揀嚟用');}
+    if(s.cat==='item'){if((D.items[s.id]||0)>=3)return openStore('最多只可以儲3張');if(D.coins<s.p)return openStore('金幣唔夠，繼續練習儲金幣啦！');D.coins-=s.p;D.items[s.id]=(D.items[s.id]||0)+1;save(1);return openStore('✅ 買咗'+s.n);}
+    const own=s.p===0||D.owned.includes(s.id);
+    if(!own){if(!itemOpen(s))return openStore('未上架，到時再嚟啦！');if(s.need&&!D.badges.includes(s.need))return openStore('要先攞到指定徽章');if(D.coins<s.p)return openStore('金幣唔夠，繼續練習儲金幣啦！');D.coins-=s.p;D.owned.push(s.id);}
+    D[s.cat]=s.id;applyLook();save(1);openStore(own?'':'✅ 買咗'+s.n);});
+}
+let PV=null,pvDrag=null;
+function openPreview(id){const s=SHOP.find(x=>x.id===id);if(!s)return;
+  PV={id,s,prev:{scene:D.scene,mount:D.mount,rider:D.rider,skin:D.skin},spin:.8};
+  D[s.cat]=id;applyLook();dino.rotation.y=Math.PI;
+  $('modal').classList.add('hidden');$('home').classList.add('hidden');
+  $('pvIcon').innerHTML=s.c!=null?`<div class="w-full h-full rounded-xl" style="background:${hx(s.c)}"></div>`:s.e;
+  $('pvName').textContent=s.n;
+  const own=s.p===0||D.owned.includes(s.id),using=PV.prev[s.cat]===s.id,open=itemOpen(s),need=s.need&&!D.badges.includes(s.need);
+  let sub=s.d||'',lab,dis=false;
+  if(using){lab='使用中';dis=true;}else if(own)lab='✅ 使用';
+  else if(!open){const d=unlockDate(s);lab='🔒 未上架';dis=true;sub=`${d.getMonth()+1}月${d.getDate()}日上架`;}
+  else if(need){lab='🔒 未解鎖';dis=true;sub='要先攞到徽章：'+((BADGES.find(b=>b.id===s.need)||{}).n||'');}
+  else{lab=`🪙 ${s.p} 買`;if(D.coins<s.p){dis=true;sub=(sub?sub+'・':'')+`仲差 ${s.p-D.coins} 金幣`;}}
+  if(s.cat==='scene'&&TH[s.id])sub=(sub?sub+'・':'')+`障礙：${TH[s.id].on}、${TH[s.id].fn}`;
+  $('pvSub').textContent=sub;const b=$('pvBuy');b.textContent=lab;b.disabled=dis;b.style.opacity=dis?.45:1;$('pvSpin').textContent='⏸ 停轉';
+  $('pv').classList.remove('hidden');}
+function closePreview(buy){if(!PV)return;const p=PV;PV=null;pvDrag=null;Object.assign(D,p.prev);applyLook();dino.rotation.y=0;
+  $('pv').classList.add('hidden');$('home').classList.remove('hidden');openStore();
+  if(buy){const b=document.querySelector(`[data-buy="${p.id}"]`);if(b)b.click();}}
+$('pvBack').onclick=()=>closePreview(false);$('pvBuy').onclick=()=>closePreview(true);
+$('pvL').onclick=()=>{dino.rotation.y-=Math.PI/4;};$('pvR').onclick=()=>{dino.rotation.y+=Math.PI/4;};
+$('pvSpin').onclick=()=>{if(!PV)return;PV.spin=PV.spin?0:.8;$('pvSpin').textContent=PV.spin?'⏸ 停轉':'▶ 自動轉';};
+stage.addEventListener('pointerdown',e=>{if(PV)pvDrag={x:e.clientX};});
+addEventListener('pointermove',e=>{if(PV&&pvDrag){dino.rotation.y+=(e.clientX-pvDrag.x)*.012;pvDrag.x=e.clientX;}});
+addEventListener('pointerup',()=>{pvDrag=null;});
+function openShop(){
+  modal('🎨 恐龍外觀',`<div class="mb-2">🪙 你有 <b>${D.coins}</b> 金幣</div><div class="space-y-2">`+SKINS.map(s=>{const own=D.owned.includes(s.id),on=D.skin===s.id;
+    return `<div class="flex items-center gap-3 border rounded-xl p-2"><div class="w-10 h-10 rounded-lg" style="background:#${s.c.toString(16).padStart(6,'0')}"></div><div class="flex-1 font-bold">${s.n}</div>
+    <button data-skin="${s.id}" class="btn px-3 py-2 rounded-lg font-bold ${on?'bg-gray-200':own?'bg-emerald-600 text-white':D.coins>=s.p?'bg-amber-500 text-white':'bg-gray-100 text-gray-400'}">${on?'使用中':own?'使用':'🪙 '+s.p}</button></div>`;}).join('')+
+    `</div><div class="font-bold mt-4 mb-1">🏅 徽章</div><div>`+BADGES.map(b=>`<span class="inline-block rounded-full px-3 py-1 m-1 text-sm ${D.badges.includes(b.id)?'bg-yellow-100 font-bold':'bg-gray-100 text-gray-400'}">${b.n}</span>`).join('')+'</div>');
+  document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{const s=SKINS.find(x=>x.id===b.dataset.skin);
+    if(!D.owned.includes(s.id)){if(D.coins<s.p)return;D.coins-=s.p;D.owned.push(s.id);}D.skin=s.id;setSkin();save();openShop();});
+}
+function openRec(){return openRec2();}
+function openRecOld(){
+  const h=D.hist.filter(x=>x.g===playGrade).slice(-15),mx_=Math.max(10,...h.map(x=>x.score));
+  const bests=Object.entries(D.best).sort().map(([k,v])=>{const[g,m]=k.split('-');return `<div class="flex justify-between border-b py-1"><span>P${g}・${m}</span><b>${v}</b></div>`;}).join('')||'<div class="text-gray-400">未有紀錄</div>';
+  modal('📈 我的進步',`<div class="font-bold mb-1">P${playGrade} 最近 ${h.length} 局分數</div>
+   ${h.length?`<div class="flex items-end gap-1 h-36 border-b border-l p-1">${h.map(x=>`<div class="flex-1 flex flex-col items-center justify-end h-full"><div class="text-[10px]">${x.score}</div><div class="w-full rounded-t ${x.mode==='挑戰'?'bg-purple-400':x.mode==='溫習'?'bg-sky-400':'bg-emerald-500'}" style="height:${Math.max(3,x.score/mx_*100)}%"></div></div>`).join('')}</div>
+   <div class="text-xs text-gray-500 mt-1">綠＝本級　藍＝溫習　紫＝挑戰</div>`:'<div class="text-gray-400 py-6 text-center">玩完一局就會見到進步圖</div>'}
+   <div class="font-bold mt-4 mb-1">🏆 最高分</div>${bests}
+   <div class="text-xs text-gray-400 mt-3">${FB?'紀錄會同步到雲端，喺任何一部機登入都見到。':'未連接雲端，紀錄只儲存喺呢部裝置。'}</div>`);
+}
+let recT='sum',recK='acc',recG=null;
+function openRec2(){
+  const H=(D.hist||[]).filter(x=>x&&x.t),g=recG||playGrade;
+  const ac=a=>{const t=a.reduce((s,x)=>s+(+x.total||0),0);return t?Math.round(a.reduce((s,x)=>s+(+x.correct||0),0)/t*100):null;};
+  const card=(e,l,v,s='')=>`<div class="bg-[#f8f4ec] rounded-2xl p-3"><div class="text-[11px] font-bold text-[#5b6650]">${e} ${l}</div><div class="text-2xl font-black text-[#2d3526] leading-tight mt-0.5">${v}</div>${s?`<div class="text-[11px] text-gray-500 mt-0.5">${s}</div>`:''}</div>`;
+  const pill=(a,k,v,on)=>`<button ${a}="${k}" class="btn shrink-0 rounded-full px-3 py-1 text-sm font-bold ${on?'bg-[#3b4632] text-white':'bg-gray-100 text-gray-700'}">${v}</button>`;
+  const tabs=`<div class="flex gap-1 overflow-x-auto pb-1 mb-3">${[['sum','📊 總覽'],['prog','📈 進步'],['topic','📚 課題'],['mp','🎮 連機排名'],['wrong','❌ 錯題'],['ach','🏅 成就']].map(([k,v])=>pill('data-rt',k,v,k===recT)).join('')}</div>`;
+  const gsel=`<div class="grid grid-cols-6 gap-1 mb-3">${[1,2,3,4,5,6].map(k=>`<button data-rg="${k}" class="btn rounded-lg py-1 text-sm font-bold ${k===g?'bg-amber-400 text-amber-900':'bg-gray-100 text-gray-600'}">P${k}</button>`).join('')}</div>`;
+  let body='';
+  if(recT==='sum'){
+    const S=statOf(),tot=S.t,cor=S.c,days=S.days,ms=S.ms,min=Math.round(S.d/60);
+    const ws=+pStart('week'),tw=H.filter(x=>x.t>=ws),pw=H.filter(x=>x.t>=ws-6048e5&&x.t<ws),a1=ac(tw),a0=ac(pw);
+    const cmp=a1==null?'今個星期未玩過':a0==null?`正確率 <b>${a1}%</b>`:`正確率 <b>${a1}%</b>（${a1-a0>=0?'⬆️ +':'⬇️ '}${a1-a0}，對比上星期）`;
+    body=`<div class="grid grid-cols-2 gap-2">${card('🎮','總局數',S.g)}${card('📝','總答題',tot,'答啱 '+cor+' 題')}${card('🎯','整體正確率',tot?Math.round(cor/tot*100)+'%':'—')}${card('🔥','最長連續答啱',ms+' 題')}${card('📅','練習日數',days+' 日','連續簽到 '+(D.signStreak||0)+' 日')}${card('⏱️','練習時間',min+' 分鐘')}</div>
+    <div class="mt-3 rounded-2xl border border-[#ece3d2] p-3"><div class="sec">今個星期</div><div class="text-sm">玩咗 <b>${tw.length}</b> 局（上星期 ${pw.length} 局）・${cmp}</div></div>`;
+  }else if(recT==='prog'){
+    const h=H.filter(x=>x.g===g),last=h.slice(-15),isA=recK==='acc',val=x=>isA?(+x.total?Math.round(x.correct/x.total*100):0):(+x.score||0),mxv=isA?100:Math.max(10,...last.map(val));
+    const sh=h.filter(x=>x.mode!=='溫習'),pg=progOf(sh),need=Math.max(0,10-sh.filter(x=>+x.total>0).length);
+    const msg=pg!=null?`近5局平均正確率比首5局 <b class="${pg>=0?'text-emerald-600':'text-red-600'}">${pg>=0?'+':''}${pg}</b> 個百分點`:`再玩 <b>${need}</b> 局（本級或挑戰）就計到你嘅進步`;
+    const bests=Object.entries(D.best||{}).filter(([k])=>k.startsWith(g+'-')).map(([k,v])=>`<div class="flex justify-between border-b py-1.5"><span>P${g}・${k.split('-')[1]}模式</span><b>${v} 分</b></div>`).join('')||'<div class="text-gray-400 text-sm">未有紀錄</div>';
+    body=gsel+`<div class="flex gap-1 mb-2">${pill('data-rk','acc','🎯 正確率',isA)}${pill('data-rk','score','⭐ 分數',!isA)}</div>`+
+     (last.length?`<div class="flex items-end gap-1 h-40 border-b border-[#e3d8c3] px-1">${last.map(x=>{const v=val(x);return `<div class="flex-1 flex flex-col items-center justify-end h-full"><div class="text-[10px] text-gray-600">${v}${isA?'%':''}</div><div class="w-full rounded-t ${x.mode==='挑戰'?'bg-violet-400':x.mode==='溫習'?'bg-sky-400':'bg-emerald-500'}" style="height:${Math.max(3,v/mxv*85)}%"></div></div>`;}).join('')}</div><div class="flex justify-between text-[10px] text-gray-400 mt-1"><span>較早</span><span>最近</span></div><div class="text-xs text-gray-500 mt-1">綠＝本級　藍＝溫習　紫＝挑戰</div>`:'<div class="text-gray-400 py-8 text-center">P'+g+' 未有紀錄，玩完一局就會見到進步圖</div>')+
+     `<div class="mt-3 rounded-2xl bg-emerald-50 border border-emerald-100 p-3 text-sm">📈 ${msg}</div><div class="sec mt-4">🏆 最高分</div>${bests}`;
+  }else if(recT==='topic'){
+    const tp=D.tp||{},now=new Date(),ts=T.filter(t=>t.g===g);
+    const weak=ts.filter(t=>(tp[t.n]||{}).t>=5).sort((a,b)=>tp[a.n].c/tp[a.n].t-tp[b.n].c/tp[b.n].t).filter(t=>tp[t.n].c/tp[t.n].t<.8).slice(0,3).map(t=>t.n);
+    const rows=ts.map(t=>{const s=tp[t.n],open=(U&&U.test)||g<D.grade||topicDate(t)<=now,tv=(D.tier||{})[t.n]||2,tc=['','bg-sky-100 text-sky-700','bg-emerald-100 text-emerald-700','bg-violet-100 text-violet-700'][tv];
+      if(!open)return `<div class="flex items-center gap-2 py-2 border-b opacity-50"><span>🔒</span><span class="flex-1 text-sm">${t.n}</span><span class="chip bg-gray-100 text-gray-500">未開放</span></div>`;
+      if(!s||!s.t)return `<div class="flex items-center gap-2 py-2 border-b"><span>⚪</span><span class="flex-1 text-sm">${t.n}</span><span class="chip bg-gray-100 text-gray-500">未練習</span></div>`;
+      const p=Math.round(s.c/s.t*100),bc=p>=80?'bg-emerald-500':p>=60?'bg-amber-400':'bg-rose-500';
+      return `<div class="py-2 border-b"><div class="flex items-center gap-2"><span class="flex-1 text-sm font-semibold">${t.n}</span><span class="chip ${tc}">${TN[tv]}</span></div><div class="flex items-center gap-2 mt-1"><div class="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden"><div class="h-full ${bc}" style="width:${p}%"></div></div><span class="text-xs font-bold w-24 text-right">${p}%（${s.c}/${s.t}）</span></div></div>`;}).join('');
+    body=gsel+(weak.length?`<div class="rounded-2xl bg-rose-50 border border-rose-200 p-3 text-sm mb-3">💪 建議多練：<b>${weak.join('、')}</b></div>`:'')+rows+'<div class="text-[11px] text-gray-400 mt-2">綠色＝80%或以上　黃色＝60至79%　紅色＝60%以下</div>';
+  }else if(recT==='wrong'){
+    const W=(D.wrong||[]).filter(x=>x&&x.q).slice().reverse();
+    body=W.length?`<div class="text-xs text-gray-500 mb-2">最近 ${W.length} 題答錯或超時嘅題目，睇清楚正確答案再試一次！</div>`+W.map(x=>{const d=new Date(x.t);return `<div class="border-b py-2"><div class="flex justify-between text-[11px] text-gray-400"><span>P${x.g}・${esc(x.n||'')}</span><span>${d.getMonth()+1}/${d.getDate()}</span></div><div class="font-bold text-lg">${html(x.q)}${String(x.q).includes('?')?'':' = ?'}</div><div class="text-sm">正確答案 <b class="text-emerald-600">${html(x.a)}</b>　<span class="text-gray-400">你揀：${html(x.p)}</span></div></div>`;}).join(''):'<div class="text-center py-8"><div class="text-4xl">🎉</div><div class="text-gray-500 mt-2">暫時冇錯題，繼續保持！</div></div>';
+  }else if(recT==='mp'){
+    body=gsel+'<div id="recMp"><div class="text-center text-gray-400 py-8">載入緊排名…</div></div>';
+  }else{
+    const mp=D.mp||{},col=SHOP.filter(s=>s.cat!=='item'&&s.cat!=='pack'),oc=col.filter(s=>s.p===0||D.owned.includes(s.id)).length;
+    body=`<div class="grid grid-cols-2 gap-2">${card('🏅','徽章',D.badges.length+' / '+BADGES.length)}${card('🎨','收藏品',oc+' / '+col.length)}${card('🤝','連機合作',(mp.coop||0)+' 局','最高 '+(mp.best||0)+' 分')}${card('⚔️','連機對戰',(mp.battle||0)+' 局','冠軍 '+(mp.wins||0)+' 次')}</div><div class="sec mt-4">徽章</div><div>${BADGES.map(b=>`<span class="inline-block rounded-full px-3 py-1 m-1 text-sm ${D.badges.includes(b.id)?'bg-yellow-100 font-bold':'bg-gray-100 text-gray-400'}">${b.n}</span>`).join('')}</div>`;
+  }
+  modal('📈 我的紀錄',tabs+body+`<div class="text-xs text-gray-400 mt-4">${U&&U.guest?'訪客同測試模式嘅紀錄唔會儲存。':FB?'紀錄會同步到雲端，喺任何一部機登入都見到。':'未連接雲端，紀錄只儲存喺呢部裝置。'}</div>`);
+  document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{recT=b.dataset.rt;openRec2();});
+  document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{recK=b.dataset.rk;openRec2();});
+  document.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{recG=+b.dataset.rg;openRec2();});
+  if(recT==='mp')recMp(g);
+}
+async function recMp(g){
+  const el=()=>$('recMp'),put=h=>{if(el())el().innerHTML=h;};
+  if(!FB)return put('<div class="text-gray-500 py-6 text-center">老師未連接雲端，暫時睇唔到排名。</div>');
+  if(!U||U.guest)return put('<div class="text-gray-500 py-6 text-center">要用學生身份登入先睇到自己嘅排名。</div>');
+  let runs=[],team=[];
+  try{const [a,b]=await Promise.all([loadRuns('term'),fb('teamBoard')]);runs=a;team=Object.values(b||{});}catch(e){console.error(e);return put('<div class="text-red-600 py-6 text-center">讀取失敗：'+esc(e.message)+'</div>');}
+  if(recT!=='mp'||!el())return;
+  const s0=Math.max(+syStart(),+A.resetAt||0),me=uname();runs=runs.filter(r=>r&&+r.g===g&&(+r.t||0)>=s0);team=team.filter(x=>x&&+x.g===g&&(+x.t||0)>=s0);
+  const pos=(rows,grp)=>{const i=rows.findIndex(r=>grp?String(r.n).split(/、| ＋ /).includes(me):r.n===me);return {i,n:rows.length,d:i>=0?rows[i].d:''};};
+  const chB={};runs.filter(r=>r.mode==='挑戰').forEach(r=>{chB[r.who]=Math.max(chB[r.who]||0,+r.score||0);});
+  const chRows=Object.entries(chB).filter(([,v])=>v>0).map(([n,v])=>({n,v,d:v+' 分'})).sort((a,b)=>b.v-a.v);
+  const items=[['🤝','合作最高分',pos(boardRows('coop',runs,team,s0),1),'同隊友一齊攞過嘅最高分'],['⚡','合作最快完成',pos(boardRows('fast',runs,team,s0),1),'完成20題用幾耐'],['⚔️','對戰冠軍次數',pos(boardRows('wins',runs,team,s0)),'對戰攞第一嘅次數'],['🥈','對戰平均名次',pos(boardRows('rank',runs,team,s0)),'至少玩5場先計'],['🚀','挑戰模式最高分',pos(chRows),'挑戰上一級嘅最高分']];
+  const card=([e,l,p,s])=>`<div class="rounded-2xl border border-[#ece3d2] p-3 flex items-center gap-3"><div class="w-11 h-11 rounded-xl bg-[#f3ead8] flex items-center justify-center text-2xl shrink-0">${e}</div><div class="flex-1 min-w-0"><div class="font-bold text-sm">${l}</div><div class="text-[11px] text-gray-500">${p.i>=0?esc(p.d):s}</div></div><div class="text-right shrink-0">${p.i>=0?`<div class="text-lg font-black ${p.i<3?'text-amber-600':'text-[#2d3526]'}">${['🥇 第1名','🥈 第2名','🥉 第3名'][p.i]||'第 '+(p.i+1)+' 名'}</div><div class="text-[10px] text-gray-400">全級共 ${p.n} 個</div>`:'<span class="chip bg-gray-100 text-gray-500">未上榜</span>'}</div></div>`;
+  const mine=runs.filter(r=>r.who===me&&(r.mode==='組隊'||r.mode==='對戰')).sort((a,b)=>b.t-a.t).slice(0,10);
+  const hist=mine.length?mine.map(r=>{const d=new Date(r.t);return `<div class="flex items-center gap-2 border-b py-2 text-sm"><span class="chip ${r.mode==='組隊'?'bg-emerald-100 text-emerald-700':'bg-violet-100 text-violet-700'}">${r.mode==='組隊'?'🤝 合作':'⚔️ 對戰'}</span><span class="flex-1">${r.mode==='對戰'&&+r.rank?'第 '+(+r.rank)+' 名／'+(+r.n||'?')+' 人':'全隊 '+(+r.score||0)+' 分'}</span><span class="text-xs">答啱 ${+r.correct||0}/20</span><span class="text-[11px] text-gray-400 w-10 text-right">${d.getMonth()+1}/${d.getDate()}</span></div>`;}).join(''):'<div class="text-gray-400 text-sm text-center py-4">未玩過連機，搵同學開房試下啦！</div>';
+  put(`<div class="space-y-2">${items.map(card).join('')}</div><div class="sec mt-4">最近連機紀錄</div>${hist}<div class="text-[11px] text-gray-400 mt-2">全學期・P${g}・計法同排行榜一樣，只同同年級同學比較。</div>`);
+}
+let TPIN='23517244';
+function openTeach(){
+  modal('👩‍🏫 老師後台','<div class="text-sm mb-2">請輸入老師密碼</div><input id="tp" type="password" inputmode="numeric" maxlength="9" class="w-full border-2 rounded-xl px-3 py-3 text-xl text-center"><div id="tpMsg" class="text-sm text-red-600 text-center h-5 mt-1"></div><button id="tpOk" class="btn w-full bg-[#3b4632] text-white font-bold rounded-xl py-3">進入</button>');
+  $('tpOk').onclick=()=>{if($('tp').value.replace(/\s/g,'')===TPIN)teachPanel();else $('tpMsg').textContent='密碼唔啱';};
+}
+function teachPanel(){
+  modal('⚙️ 老師設定：課題解鎖日期',`<div class="text-sm text-gray-600 mb-3">課題按學年周次自動開放（第1周＝9月1日所屬星期嘅星期一），今日係第 ${curWeek()} 周。每年只需改下學期兩個假期周次。</div>
+   <label class="flex justify-between items-center py-1"><span>農曆年假周次</span><input id="cnyW" type="number" value="${A.cnyW||24}" class="border rounded px-2 py-1 w-24"></label>
+   <label class="flex justify-between items-center py-1"><span>復活節假周次</span><input id="eaW" type="number" value="${A.easterW||30}" class="border rounded px-2 py-1 w-24"></label>
+   <label class="flex justify-between items-center py-1 border-t pt-2 mt-1"><span>每班人數（預設）</span><input id="cszD" type="number" value="${A.csz||30}" class="border rounded px-2 py-1 w-24"></label>
+   <label class="block py-1"><span class="text-sm">個別班人數（例如 4信=28, 4望=31）</span><input id="cszT" value="${esc(A.cszTxt||'')}" class="w-full border rounded px-2 py-1 mt-1"></label>
+   <div class="text-xs text-gray-500 mt-2 border-t pt-2">以下日期只用嚟控制商店新貨上架：</div>`+
+   Object.keys(ANAME).map(k=>`<label class="flex justify-between items-center py-1"><span>${ANAME[k]}</span><input type="date" data-a="${k}" value="${A[k]||DEF_ANCHORS[k]}" class="border rounded px-2 py-1"></label>`).join('')+
+   `<label class="block py-1 mt-2 border-t pt-2"><span class="text-sm font-bold">Firebase 實時資料庫網址</span><input id="fbUrl" value="${esc(FB)}" placeholder="https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full border rounded px-2 py-1 text-xs mt-1"></label>
+   <label class="flex justify-between items-center py-1"><span>更改老師密碼</span><input id="newPin" inputmode="numeric" maxlength="8" placeholder="留空即不改" class="border rounded px-2 py-1 w-36"></label>
+   <button id="saveA" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-xl py-3">儲存</button><button id="bRuns" class="btn w-full mt-2 bg-indigo-600 text-white font-bold rounded-xl py-3">📊 老師報告（整體表現同進步）</button><button id="bTest" class="btn w-full mt-2 bg-pink-500 text-white font-bold rounded-xl py-3">🧪 老師測試模式（99999金幣・全部解鎖）</button><button id="bReset" class="btn w-full mt-2 bg-white border-2 border-rose-300 text-rose-700 font-bold rounded-xl py-3">🗓️ 新學年重新設定（清除所有紀錄）</button><div id="aMsg" class="text-center text-sm mt-1"></div>
+   <div class="font-bold mt-4 mb-1">全部課題開放日</div><div class="text-xs max-h-48 overflow-y-auto">${T.map(t=>`<div class="flex justify-between border-b py-1"><span>P${t.g} ${t.n}</span><span>${wkOf(t)!=null?'第'+wkOf(t)+'周（'+(topicDate(t).getMonth()+1)+'/'+topicDate(t).getDate()+'）':ANAME[t.a]}</span></div>`).join('')}</div>`);
+  $('saveA').onclick=()=>{let bad=false;document.querySelectorAll('[data-a]').forEach(i=>{if(!i.value)bad=true;else A[i.dataset.a]=i.value;});
+    const set=(t,c)=>{$('aMsg').textContent=t;$('aMsg').className='text-center text-sm mt-1 '+c;};
+    if(bad)return set('請填晒所有日期','text-red-600');
+    const cw=+$('cnyW').value,ew=+$('eaW').value;if(!(cw>=23&&cw<=45&&ew>cw&&ew<=45))return set('假期周次要喺23至45之間，而且復活節要遲過農曆年','text-red-600');A.cnyW=cw;A.easterW=ew;
+    const cz=+$('cszD').value;if(!(cz>=1&&cz<=45))return set('每班人數要喺1至45之間','text-red-600');A.csz=cz;A.cszTxt=$('cszT').value.trim();
+    const np=$('newPin').value.replace(/\s/g,'');if(np&&!/^\d{4,8}$/.test(np))return set('老師密碼要係4至8位數字','text-red-600');
+    const u=$('fbUrl').value.trim();if(u&&!/^https:\/\/.+/.test(u))return set('網址要用 https:// 開頭','text-red-600');
+    if(np){TPIN=np;window.sayoStorage.setItem('dinoTPin2',np).catch(e=>console.error(e));}
+    FB=u;window.sayoStorage.setItem('dinoFB',u).catch(e=>console.error(e));
+    window.sayoStorage.setItem('dinoAnchors',JSON.stringify(A)).catch(e=>console.error(e));
+    if(!FB)return set('✅ 已儲存喺呢部機（未連接 Firebase）','text-emerald-600');
+    set('儲存中…','text-gray-500');
+    fb('settings/anchors','PUT',A).then(()=>set('✅ 已儲存並同步到 Firebase','text-emerald-600')).catch(e=>{console.error(e);set('⚠️ Firebase 連接失敗（'+e.message+'），請檢查網址同資料庫規則','text-red-600');});};
+  $('bRuns').onclick=openReport;
+  $('bTest').onclick=startTest;
+  $('bReset').onclick=openReset;
+}
+function openReset(){
+  if(!FB)return modal('🗓️ 新學年重新設定','<div class="text-gray-600 py-4">請先喺老師設定填 Firebase 網址。</div><button id="rsBack" class="btn w-full mt-2 bg-gray-200 font-bold rounded-xl py-3">← 返回設定</button>'),$('rsBack').onclick=teachPanel;
+  modal('🗓️ 新學年重新設定',`<div class="rounded-2xl bg-rose-50 border border-rose-200 p-3 text-sm text-rose-900 leading-relaxed"><div class="font-bold mb-1">⚠️ 以下資料會全部歸零，學生同老師都唔會再見到：</div>・所有學生嘅分數、金幣、收藏品、徽章、簽到同錯題<br>・排行榜、組隊排行榜同逐局紀錄<br>・老師報告入面嘅全部數據<br>・進行中嘅連機房</div>
+   <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-900 mt-2">✅ 會保留：課題解鎖周次、假期周次、班人數、商店上架日期、Firebase 網址同老師密碼</div>
+   <div class="text-xs text-gray-500 mt-2 leading-relaxed">因為學生紀錄係用「年級＋班別＋學號」認人，升班之後新一批學生會用返舊嘅號碼，所以每個新學年都建議重新設定一次。請揀冇學生玩緊嘅時間做（例如暑假）。</div>
+   <label class="flex items-center gap-2 mt-3 text-sm font-bold"><input id="rsBak" type="checkbox" checked class="w-5 h-5">清除之前先下載備份檔（建議）</label>
+   <label class="block mt-3 text-sm">請輸入「<b>重新開始</b>」確認<input id="rsTxt" class="w-full border-2 rounded-xl px-3 py-2 mt-1 text-center font-bold" placeholder="重新開始"></label>
+   <label class="block mt-2 text-sm">再輸入一次老師密碼<input id="rsPin" type="password" inputmode="numeric" class="w-full border-2 rounded-xl px-3 py-2 mt-1 text-center"></label>
+   <div id="rsMsg" class="text-sm text-center min-h-[20px] mt-2"></div>
+   <button id="rsGo" class="btn w-full mt-1 bg-rose-600 text-white font-bold rounded-xl py-3">🗑️ 清除紀錄，開始新學年</button>
+   <button id="rsBack" class="btn w-full mt-2 bg-gray-200 font-bold rounded-xl py-3">← 返回設定</button>`);
+  $('rsBack').onclick=teachPanel;
+  $('rsGo').onclick=async()=>{
+    const msg=(t,c='text-gray-600')=>{$('rsMsg').textContent=t;$('rsMsg').className='text-sm text-center min-h-[20px] mt-2 '+c;};
+    if($('rsTxt').value.trim()!=='重新開始')return msg('請輸入「重新開始」確認','text-red-600');
+    if($('rsPin').value.replace(/\s/g,'')!==TPIN)return msg('老師密碼唔啱','text-red-600');
+    const b=$('rsGo');b.disabled=true;b.style.opacity=.5;
+    try{
+      if($('rsBak').checked){msg('下載備份中…');const all={};for(const p of ['runs','students','teamBoard'])all[p]=await fb(p);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all||{},null,1)],{type:'application/json'}));a.download=`恐龍跑酷備份_${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();}
+      msg('清除紀錄中…');
+      A.resetAt=Date.now();await fb('settings/anchors','PUT',A);
+      for(const p of ['runs','students','teamBoard','rooms'])await fb(p,'DELETE').catch(e=>console.warn('略過刪除 '+p,e.message));
+      window.sayoStorage.setItem('dinoAnchors',JSON.stringify(A)).catch(e=>console.error(e));
+      window.sayoStorage.removeItem('dinoLast').catch(e=>console.error(e));
+      rcClear();BOARD=[];saveBoard();fbPend=null;
+      U=null;D=newD();LG.g=null;LG.c=null;applyLook();
+      $('home').classList.add('hidden');$('login').classList.remove('hidden');renderLogin();
+      modal('🗓️ 新學年重新設定','<div class="text-center py-4"><div class="text-5xl">🎉</div><div class="text-xl font-extrabold mt-2">已經清除晒，可以開始新學年！</div><div class="text-sm text-gray-500 mt-2 leading-relaxed">學生下次登入會由零開始。其他 iPad 上面舊有嘅本機紀錄亦唔會再用。<br>記得檢查一下農曆年同復活節假期周次啱唔啱今個學年。</div></div><button id="rsDone" class="btn w-full bg-[#3b4632] text-white font-bold rounded-xl py-3">返去老師設定</button>');
+      $('rsDone').onclick=teachPanel;
+    }catch(e){console.error(e);msg('⚠️ 清除失敗（'+e.message+'），未完成嘅部分可以再撳一次','text-red-600');b.disabled=false;b.style.opacity=1;}
+  };
+}
+async function startTest(){
+  $('modal').classList.add('hidden');
+  await enter({g:LG.g||3,c:'',no:0,guest:true,test:true});
+  D.coins=99999;D.badges=BADGES.map(b=>b.id);D.items={};renderHome();
+}
+let RP={g:0,p:'term',c:'',all:null};
+const RPC=['信','望','愛'],pct=(c,t)=>t?Math.round(c/t*100):null,sumCT=L=>L.reduce((a,r)=>[a[0]+(+r.correct||0),a[1]+(+r.total||0)],[0,0]);
+const prog3=l=>{l=l.filter(r=>+r.total>0).sort((a,b)=>a.t-b.t);if(l.length<6)return null;const av=a=>a.reduce((s,r)=>s+accOf(r),0)/a.length;return Math.round((av(l.slice(-3))-av(l.slice(0,3)))*100);};
+const stuNo=w=>+((String(w).match(/(\d+)\s*號/)||[0,0])[1]);
+const fmtD=t=>{if(!t)return '—';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate();};
+const accC=v=>v==null?'<span class="text-gray-300">—</span>':`<b class="${v>=80?'text-emerald-600':v>=60?'text-amber-600':'text-rose-600'}">${v}%</b>`;
+const prgC=v=>v==null?'<span class="text-gray-300">—</span>':`<b class="${v>0?'text-emerald-600':v<0?'text-rose-600':'text-gray-600'}">${v>0?'+':''}${v}</b>`;
+function rpStats(L){const S={};L.forEach(r=>{const s=S[r.who]=S[r.who]||{who:r.who,cls:r.cls,L:[],c:0,t:0,last:0,tm:{}};s.L.push(r);if(r.mode!=='組隊'){s.c+=+r.correct||0;s.t+=+r.total||0;}s.last=Math.max(s.last,+r.t||0);});
+  Object.values(S).forEach(s=>{s.L.sort((a,b)=>a.t-b.t);s.L.forEach(r=>r.tiers&&Object.assign(s.tm,r.tiers));s.acc=pct(s.c,s.t);s.prog=prog3(s.L.filter(r=>r.mode==='本級'||r.mode==='挑戰'));
+    const tv=Object.values(s.tm).map(Number);s.w1=tv.filter(x=>x===1).length;s.w3=tv.filter(x=>x===3).length;
+    const why=[];if(s.t>=20&&s.acc<60)why.push('答對率低於60%');if(s.prog!=null&&s.prog<=-10)why.push('退步'+(-s.prog)+'點');if(s.w1>=2)why.push(s.w1+'個課題喺熱身關');if(Date.now()-s.last>14*864e5)why.push('超過14日冇玩');s.why=why;});
+  return S;}
+async function openReport(){
+  if(!FB)return modal('📊 老師報告','<div class="text-gray-500 py-4">請先喺老師設定填 Firebase 網址。</div>');
+  modal('📊 老師報告','<div class="text-center text-gray-400 py-10">載入緊全校數據…</div>',1);
+  try{RP.all=(await loadRuns('term',true)).filter(r=>r&&r.who&&r.cls);}catch(e){console.error(e);return modal('📊 老師報告','<div class="text-red-600 py-4">讀取失敗：'+esc(e.message)+'</div>',1);}
+  drawReport();
+}
+function drawReport(){
+  const gOf=r=>+String(r.cls||'')[0],s0=RP.p==='term'?+syStart():+pStart(RP.p);
+  const GL=RP.all.filter(r=>!RP.g||gOf(r)===RP.g),L=GL.filter(r=>(+r.t||0)>=s0),AL=L.filter(r=>r.mode!=='組隊');
+  const S=rpStats(L),SV=Object.values(S),grades=RP.g?[RP.g]:[1,2,3,4,5,6],classes=grades.flatMap(g=>RPC.map(c=>g+c));
+  const tot=classes.reduce((a,c)=>a+csize(c),0),[c0,t0]=sumCT(AL),pg=SV.map(s=>s.prog).filter(x=>x!=null),avgP=pg.length?Math.round(pg.reduce((a,b)=>a+b,0)/pg.length):null,att=SV.filter(s=>s.why.length);
+  const card=(l,v,s,bg)=>`<div class="rounded-2xl p-3 text-center ${bg}"><div class="text-xs text-gray-500">${l}</div><div class="text-3xl font-black text-[#2d3526] leading-tight">${v}</div><div class="text-[11px] text-gray-500">${s}</div></div>`;
+  const pill=(a,k,v,on)=>`<button ${a}="${k}" class="btn shrink-0 rounded-full px-3 py-1 text-sm font-bold border-2 ${on?'bg-amber-300 border-amber-500 text-amber-900':'bg-white border-[#e3d8c3] text-gray-700'}">${v}</button>`;
+  const cw=curWeek(),w0=+syStart(),wk=t=>Math.floor((t-w0)/6048e5)+1,WS=[];
+  for(let w=Math.max(1,cw-7);w<=cw;w++){const wl=GL.filter(r=>wk(+r.t)===w),[a,b]=sumCT(wl.filter(r=>r.mode!=='組隊'));WS.push({w,n:wl.length,a:pct(a,b),p:new Set(wl.map(r=>r.who)).size});}
+  const mxn=Math.max(1,...WS.map(x=>x.n));
+  const trend=`<div class="flex items-end gap-2 h-36 border-b border-[#e3d8c3] px-1">${WS.map(x=>`<div class="flex-1 flex flex-col items-center justify-end h-full"><div class="text-[11px] font-bold ${x.a==null?'text-gray-300':x.a>=80?'text-emerald-600':x.a>=60?'text-amber-600':'text-rose-600'}">${x.a==null?'—':x.a+'%'}</div><div class="w-full max-w-[44px] rounded-t bg-sky-400" style="height:${Math.max(2,x.n/mxn*80)}%"></div></div>`).join('')}</div><div class="flex gap-2 px-1 mt-1">${WS.map(x=>`<div class="flex-1 text-center text-[10px] text-gray-500">第${x.w}周<br>${x.n}局・${x.p}人</div>`).join('')}</div>`;
+  const crow=classes.map(c=>{const ss=SV.filter(s=>s.cls===c),[cc,ct]=sumCT(AL.filter(r=>r.cls===c)),ps=ss.map(s=>s.prog).filter(x=>x!=null),cp=ps.length?Math.round(ps.reduce((a,b)=>a+b,0)/ps.length):null,na=ss.filter(s=>s.why.length).length,z=csize(c);
+    return `<tr data-rc="${c}" class="btn cursor-pointer border-b border-[#f1eadc] ${RP.c===c?'bg-amber-100':'hover:bg-amber-50'}"><td class="font-bold">P${c[0]} ${c.slice(1)}班</td><td>${ss.length}/${z} <span class="text-[11px] text-gray-400">${pct(ss.length,z)}%</span></td><td>${L.filter(r=>r.cls===c).length}</td><td>${accC(pct(cc,ct))}</td><td>${prgC(cp)}</td><td>${na?`<span class="chip bg-rose-100 text-rose-700">${na} 人</span>`:'<span class="text-gray-300">—</span>'}</td><td class="text-gray-400">${RP.c===c?'▲':'▼'}</td></tr>`;}).join('');
+  const TPA={};AL.forEach(r=>r.tp&&Object.entries(r.tp).forEach(([k,v])=>{const o=TPA[k]=TPA[k]||[0,0];o[0]+=+(v&&v[0])||0;o[1]+=+(v&&v[1])||0;}));
+  const weak=Object.entries(TPA).filter(([,v])=>v[1]>=10).sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]).slice(0,8);
+  const trow=weak.map(([k,v])=>{const hv=SV.filter(s=>s.tm[k]!=null),h1=hv.filter(s=>+s.tm[k]===1).length,h3=hv.filter(s=>+s.tm[k]===3).length;return `<tr class="border-b border-[#f1eadc]"><td class="font-semibold">${esc(k)}</td><td>${v[1]}</td><td>${accC(pct(v[0],v[1]))}</td><td><span class="chip bg-sky-100 text-sky-700">熱身 ${h1}</span> <span class="chip bg-violet-100 text-violet-700">大師 ${h3}</span></td></tr>`;}).join('');
+  const list=RP.c?SV.filter(s=>s.cls===RP.c).sort((a,b)=>stuNo(a.who)-stuNo(b.who)):att.slice().sort((a,b)=>b.why.length-a.why.length||(a.acc??0)-(b.acc??0)).slice(0,40);
+  const spark=s=>{const l=s.L.filter(r=>r.mode!=='組隊'&&+r.total>0).slice(-10);return `<div class="flex items-end gap-px h-6 w-24">${l.map(r=>{const v=Math.round(accOf(r)*100);return `<div class="flex-1 rounded-sm ${v>=80?'bg-emerald-400':v>=60?'bg-amber-400':'bg-rose-400'}" style="height:${Math.max(8,v)}%"></div>`;}).join('')}</div>`;};
+  const srow=s=>`<tr class="border-b border-[#f1eadc]"><td class="font-bold">${esc(s.who)}</td><td>${s.L.length}</td><td>${accC(s.acc)}</td><td>${prgC(s.prog)}</td><td>${spark(s)}</td><td><span class="chip bg-sky-100 text-sky-700">熱 ${s.w1}</span> <span class="chip bg-violet-100 text-violet-700">大 ${s.w3}</span></td><td class="text-gray-500">${fmtD(s.last)}</td><td>${s.why.length?s.why.map(x=>`<span class="chip bg-rose-100 text-rose-700 mr-1">${x}</span>`).join(''):'<span class="chip bg-emerald-100 text-emerald-700">✓ 穩定</span>'}</td></tr>`;
+  let miss='';if(RP.c){const have=new Set(SV.filter(s=>s.cls===RP.c).map(s=>stuNo(s.who))),m=[];for(let i=1;i<=csize(RP.c);i++)if(!have.has(i))m.push(i);miss=m.length?`<div class="rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-2 mb-2">📋 ${BPN[RP.p]}未玩過：${m.join('、')} 號（共 ${m.length} 人）</div>`:'<div class="rounded-xl bg-emerald-50 text-emerald-700 text-sm p-2 mb-2">✅ 全班都玩過</div>';}
+  const sec=t=>`<div class="sec mt-5">${t}</div>`,tbl=(h,b)=>`<div class="overflow-x-auto"><table class="rpt"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table></div>`;
+  modal('📊 老師報告',
+   `<div class="flex flex-wrap items-center gap-2 mb-2"><div class="flex gap-1 overflow-x-auto">${pill('data-rpg',0,'全部',!RP.g)}${[1,2,3,4,5,6].map(g=>pill('data-rpg',g,['','一','二','三','四','五','六'][g]+'年級',RP.g===g)).join('')}</div><div class="flex-1"></div>
+    <button id="rpX" class="btn bg-emerald-600 text-white font-bold rounded-xl px-3 py-2 text-sm shadow">📥 匯出 Excel</button><button id="rpCp" class="btn bg-white border-2 border-[#e3d8c3] font-bold rounded-xl px-3 py-2 text-sm">📋 複製表格</button><button id="rpRuns" class="btn bg-white border-2 border-[#e3d8c3] font-bold rounded-xl px-3 py-2 text-sm">📝 逐局紀錄</button><button id="rpBack" class="btn bg-gray-200 font-bold rounded-xl px-3 py-2 text-sm">← 返回</button></div>
+   <div class="flex gap-1 mb-3">${Object.entries(BPN).map(([k,v])=>pill('data-rpp',k,v,RP.p===k)).join('')}<span class="text-xs text-gray-400 self-center ml-2">今日係第 ${cw} 周</span></div>
+   <div id="rpMsg" class="text-sm text-emerald-700 min-h-[4px]"></div>
+   <div class="grid grid-cols-2 md:grid-cols-5 gap-2">${card('玩過人數',SV.length,`共 ${tot} 人・${pct(SV.length,tot)||0}%`,'bg-sky-50')}${card('總場數',L.length,SV.length?`平均每人 ${(L.length/SV.length).toFixed(1)} 局`:'—','bg-violet-50')}${card('整體答對率',t0?pct(c0,t0)+'%':'—',`共答 ${t0} 題`,'bg-emerald-50')}${card('平均進步',avgP==null?'—':(avgP>0?'+':'')+avgP,`${pg.length} 人玩夠6局以上`,'bg-amber-50')}${card('需要跟進',att.length,'人（見下面名單）','bg-rose-50')}</div>
+   ${sec('📈 每週走勢（最近8周）')}${trend}<div class="text-[11px] text-gray-400 mt-1">藍色柱＝場數，上面數字＝當週答對率</div>
+   ${sec('🏫 各班概況（撳班別睇學生）')}${tbl(['班別','玩過人數','場數','答對率','平均進步','需要跟進',''],crow)}
+   ${sec(RP.c?`👧 P${RP.c[0]} ${RP.c.slice(1)}班 學生表現`:'🚩 需要跟進嘅學生')}${miss}${list.length?tbl(['學生','局數','答對率','進步','最近10局','關卡課題數','最近','狀態'],list.map(srow).join('')):'<div class="text-gray-400 text-sm py-3">'+(RP.c?'呢班呢個時段未有紀錄':'🎉 暫時冇需要跟進嘅學生')+'</div>'}
+   ${sec('📚 最弱課題（答過10題或以上）')}${weak.length?tbl(['課題','答題數','答對率','學生而家關卡'],trow):'<div class="text-gray-400 text-sm py-3">未有足夠數據（新版本之後玩嘅局先會記錄課題）</div>'}
+   <div class="text-[11px] text-gray-400 mt-4 leading-relaxed">進步＝最近3局平均答對率減首 3 局（個百分點），只計本級同挑戰模式。答對率唔計連機合作。需要跟進：答對率低於60%、退步10點或以上、有兩個或以上課題停喺熱身關，或者超過14日冇玩。班人數可以喺老師設定改。</div>`,1);
+  document.querySelectorAll('[data-rpg]').forEach(b=>b.onclick=()=>{RP.g=+b.dataset.rpg;RP.c='';drawReport();});
+  document.querySelectorAll('[data-rpp]').forEach(b=>b.onclick=()=>{RP.p=b.dataset.rpp;drawReport();});
+  document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{RP.c=RP.c===b.dataset.rc?'':b.dataset.rc;drawReport();});
+  $('rpBack').onclick=teachPanel;$('rpRuns').onclick=openRuns;
+  const rows=[['班別','學號','學生','局數','答題數','答對數','答對率(%)','進步(百分點)','熱身關課題數','大師關課題數','最近一局','需要跟進']].concat(SV.slice().sort((a,b)=>String(a.cls).localeCompare(String(b.cls))||stuNo(a.who)-stuNo(b.who)).map(s=>[s.cls,stuNo(s.who),s.who,s.L.length,s.t,s.c,s.acc??'',s.prog??'',s.w1,s.w3,fmtD(s.last),s.why.join('；')]));
+  const say=(t,c='text-emerald-700')=>{$('rpMsg').textContent=t;$('rpMsg').className='text-sm mb-2 '+c;};
+  $('rpX').onclick=()=>{const csv='\ufeff'+rows.map(r=>r.map(x=>{x=String(x??'');return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x;}).join(',')).join('\r\n');
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=`恐龍跑酷報告_${RP.g?'P'+RP.g:'全校'}_${BPN[RP.p]}.csv`;document.body.appendChild(a);a.click();a.remove();say('✅ 已匯出，可以用 Excel 開。如果冇見到檔案，請撳「複製表格」再貼入 Excel。');}catch(e){console.error(e);say('⚠️ 匯出唔到，請撳「複製表格」再貼入 Excel','text-red-600');}};
+  $('rpCp').onclick=async()=>{const tsv=rows.map(r=>r.map(x=>String(x??'').replace(/\t|\n/g,' ')).join('\t')).join('\n');
+    try{await navigator.clipboard.writeText(tsv);say('✅ 已複製 '+(rows.length-1)+' 位學生，可以直接貼入 Excel');}
+    catch(e){const ta=document.createElement('textarea');ta.value=tsv;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();say(ok?'✅ 已複製，可以直接貼入 Excel':'⚠️ 複製唔到，請用「匯出 Excel」',ok?'text-emerald-700':'text-red-600');}};
+}
+async function openRuns(){
+  if(!FB)return modal('📊 學生成績','<div class="text-gray-500 py-4">請先喺老師設定填 Firebase 網址。</div>');
+  modal('📊 學生成績','<div class="text-center text-gray-400 py-6">載入緊…</div>');
+  let rows;try{rows=(await loadRuns('term')).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,300);}catch(e){console.error(e);return modal('📊 學生成績','<div class="text-red-600 py-4">讀取失敗：'+esc(e.message)+'</div>');}
+  let act=0;try{const rm=await fb('rooms');act=Object.values(rm||{}).filter(x=>x&&x.state!=='end'&&Date.now()-(x.t||0)<6e5).length;}catch(e){console.error(e);}
+  const cls=[...new Set(rows.map(r=>r.cls))].sort();
+  const draw=f=>{const list=rows.filter(r=>!f||r.cls===f);$('runList').innerHTML=list.length?list.map(r=>{const d=new Date(r.t||0);return `<div class="flex gap-2 border-b py-1 text-xs"><span class="flex-1 font-bold">${esc(r.who)}</span><span>P${esc(r.g)}・${esc(r.mode)}</span><b class="w-12 text-right">${+r.score||0}</b><span class="w-12 text-right">${+r.correct||0}/${+r.total||0}</span><span class="w-20 text-right text-gray-400">${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</span></div>${r.tiers?`<div class="text-[10px] pb-1">${Object.entries(r.tiers).map(([k,v])=>`<span class="inline-block rounded px-1 m-0.5 ${v==1?'bg-red-100 text-red-700':v==3?'bg-purple-100 text-purple-700':'bg-emerald-100 text-emerald-700'}">${esc(k)}・${TN[v]||''}</span>`).join('')}</div>`:''}`;}).join(''):'<div class="text-gray-400 py-4 text-center">未有成績</div>';};
+  modal('📊 學生成績',`<select id="runCls" class="w-full border rounded-xl px-2 py-2 mb-2"><option value="">全部班別（最近 ${rows.length} 局）</option>${cls.map(c=>`<option>${esc(c)}</option>`).join('')}</select><div class="text-sm mb-2 font-bold text-sky-700">🎮 而家有 ${act} 間連機房進行中（組隊／對戰成績會標明模式）</div><div id="runList" class="max-h-[60vh] overflow-y-auto"></div><button id="runBack" class="btn w-full mt-3 bg-gray-200 font-bold rounded-xl py-2">返回設定</button>`);
+  draw('');$('runCls').onchange=e=>draw(e.target.value);$('runBack').onclick=teachPanel;
+}
+
+/* ---------- 連機合作／對戰 ---------- */
+let MP=null,mpR=false;
+const mpG=()=>U.test?playGrade:U.g;
+const mpLv=qi=>qi<6?1:qi<14?2:3;
+const MPN={coop:'🤝 連機合作',battle:'⚔️ 連機對戰'};
+const mpPl=r=>Object.entries(r.players||{}).sort((a,b)=>(a[1].j||0)-(b[1].j||0));
+const mpTurn=(r,ps)=>(r.q&&r.q.who&&ps.find(([id])=>id===r.q.who))||ps[r.qi%ps.length];
+const mpNextWho=(r,ps)=>{const ids=ps.map(x=>x[0]),ord=(Array.isArray(r.order)&&r.order.length?r.order:ids),i=ord.indexOf(r.q&&r.q.who);for(let k=1;k<=ord.length;k++){const id=ord[(i+k+ord.length)%ord.length];if(ids.includes(id))return id;}return ids[0];};
+const mpShow=h=>{$('mp').innerHTML=h;$('mp').classList.remove('hidden');};
+const mpBusy=t=>{const m=$('mpMsg');if(m)m.textContent=t;};
+function mpMenu(m=''){
+  if(!U||(U.guest&&!U.test))return modal('🤝 連機','<div class="py-4 text-gray-600">要用學生身份登入先可以連機。</div>');
+  if(!FB)return modal('🤝 連機','<div class="py-4 text-gray-600">老師未設定 Firebase，暫時未可以連機。</div>');
+  mpShow(`<div class="card p-5 mt-6 pop"><div class="flex justify-between items-center mb-4 pb-3 border-b border-[#efe7d8]"><div><div class="text-xs font-bold text-[#8a6a2f] tracking-widest">連機遊戲</div><h2 class="text-xl font-extrabold text-[#2d3526]">P${mpG()} 同級連機</h2></div><button id="mpX" class="btn w-9 h-9 rounded-full bg-[#f3ede1] text-[#3b4632]">✕</button></div>
+  <div class="grid grid-cols-2 gap-2">
+  <button data-mk="coop" class="btn text-left rounded-2xl p-3 bg-emerald-50 border-2 border-emerald-200"><div class="text-2xl">🤝</div><div class="font-extrabold text-emerald-800 mt-1">開合作房</div><div class="text-xs text-emerald-700/80 mt-0.5">輪流答題・全隊計分</div></button>
+  <button data-mk="battle" class="btn text-left rounded-2xl p-3 bg-violet-50 border-2 border-violet-200"><div class="text-2xl">⚔️</div><div class="font-extrabold text-violet-800 mt-1">開對戰房</div><div class="text-xs text-violet-700/80 mt-0.5">同時作答・快又啱就高分</div></button>
+  </div>
+  <div class="sec mt-5">輸入房號加入</div><div class="flex gap-2"><input id="mpCode" inputmode="numeric" maxlength="4" placeholder="0000" class="flex-1 min-w-0 border-2 border-[#e3d8c3] rounded-xl px-3 py-2.5 text-2xl font-extrabold text-center tracking-[.4em] outline-none focus:border-[#3b4632]"><button id="mpJoin" class="btn primary font-bold rounded-xl px-5">加入</button></div>
+  <div id="mpMsg" class="text-sm text-red-600 text-center min-h-[20px] mt-2">${esc(m)}</div>
+  <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold rounded-xl px-3 py-2">🔒 你係 P${mpG()}，連機只會出 P${mpG()} 題目</div>
+  <ul class="text-xs text-[#5b6650] mt-3 space-y-1 leading-relaxed">
+   <li>👥 只限同年級（可以跨班），每房最多 4 人</li>
+   <li>📝 每局 20 題，全房題目一樣：第1–6題熱身關、第7–14題標準關、第15–20題大師關</li>
+   <li>💚 答錯唔扣分；房間閒置 10 分鐘會自動失效</li>
+  </ul></div>`);
+  $('mpX').onclick=mpQuit;
+  document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>mpCreate(b.dataset.mk));
+  $('mpJoin').onclick=()=>mpJoin($('mpCode').value.trim());
+}
+const mpPid=()=>U.test?'t'+Date.now()+R(10,99):ukey();
+async function mpCreate(mode){
+  mpBusy('開房中…');
+  try{let code,ex,k=0;do{code=String(R(1000,9999));ex=await fb('rooms/'+code);}while(ex&&Date.now()-(ex.t||0)<6e5&&k++<10);
+    const pid=mpPid();
+    await fb('rooms/'+code,'PUT',{mode,g:mpG(),host:pid,state:'wait',qi:-1,t:Date.now(),score:0,streak:0,players:{[pid]:{name:uname(),g:mpG(),j:Date.now(),score:0,correct:0}}});
+    mpListen(code,pid);}catch(e){console.error(e);mpBusy('開房失敗：'+e.message);}
+}
+async function mpJoin(code){
+  if(!/^\d{4}$/.test(code))return mpBusy('請輸入4位房號');
+  mpBusy('加入中…');
+  try{const r=await fb('rooms/'+code);
+    if(!r||Date.now()-(r.t||0)>6e5)return mpBusy('搵唔到呢間房，或者已經過期');
+    if(r.state!=='wait')return mpBusy('呢間房已經開始咗');
+    if(+r.g!==mpG())return mpBusy(`呢間係 P${r.g} 房，你係 P${mpG()}，只可以玩返自己年級嘅房`);
+    const pid=mpPid();
+    if(Object.keys(r.players||{}).length>=4&&!(r.players||{})[pid])return mpBusy('房間已滿（最多4人）');
+    await fb(`rooms/${code}/players/${encodeURIComponent(pid)}`,'PUT',{name:uname(),g:mpG(),j:Date.now(),score:0,correct:0});
+    mpListen(code,pid);}catch(e){console.error(e);mpBusy('加入失敗：'+e.message);}
+}
+function mpListen(code,pid){
+  MP={code,pid,room:null,seen:{},pick:{},paid:false,scored:-1,nexted:-1};
+  try{MP.es=new EventSource(FB.replace(/\/+$/,'')+'/rooms/'+code+'.json');const re=()=>mpRefresh();MP.es.addEventListener('put',re);MP.es.addEventListener('patch',re);}catch(e){console.error(e);}
+  MP.tick=setInterval(mpTick,250);MP.poll=setInterval(mpRefresh,3000);
+  mpRefresh();
+}
+async function mpRefresh(){
+  if(!MP)return;if(mpR){MP.again=true;return;}mpR=true;
+  try{const r=await fb('rooms/'+MP.code);if(!MP)return;
+    if(!r){MP.room=null;return mpShow('<div class="card p-5 mt-10 text-center pop"><div class="text-3xl">🚪</div><div class="font-bold my-3">房主已經解散咗房間</div><button id="mpX" class="btn w-full bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button></div>'),$('mpX').onclick=mpQuit;}
+    MP.room=r;const sg=JSON.stringify(r);if(sg!==MP.sig){MP.sig=sg;mpRender();}}catch(e){console.error(e);}
+  finally{mpR=false;if(MP&&MP.again){MP.again=false;mpRefresh();}}
+}
+function mpMakeQ(g,qi){const t=P(openTopics(g)),lv=mpLv(qi);let q;for(let k=0;k<5;k++){q=t.f(lv);if(q&&q.w&&q.w.length===2)break;}
+  return {q:q.q,a:q.a,opts:shuf([q.a,...q.w]),lv,wr:!!q.wr,topic:t.n,time:(q.wr?WTIME:TIME[lv])+5,done:false};}
+function mpRender(){
+  const r=MP.room,ps=mpPl(r),me=MP.pid,host=r.host===me;
+  let h=`<div class="card p-5 mt-4"><div class="flex justify-between items-center mb-3 pb-3 border-b border-[#efe7d8]"><div><div class="text-xs text-gray-500">${MPN[r.mode]||''}・P${+r.g}</div><div class="text-2xl font-black tracking-widest">房號 ${MP.code}</div></div><button id="mpX" class="btn text-sm bg-gray-200 font-bold rounded-full px-3 py-1">離開</button></div>`;
+  const list=ps.map(([id,p])=>`<div class="flex justify-between border-b py-1 ${id===me?'font-bold':''}"><span>${id===r.host?'👑 ':''}${esc(p.name)}${id===me?'（你）':''}</span><span>${r.mode==='battle'?(+p.score||0)+' 分':'答啱 '+(+p.correct||0)}</span></div>`).join('');
+  if(r.state==='wait'){
+    h+=`<div class="font-bold mt-2">隊員（${ps.length}/4）</div>${list}`+(host?`<button id="mpGo" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-2xl py-3" ${ps.length<2&&!U.test?'disabled style="opacity:.4"':''}>▶ 開始（最少2人）</button><div class="text-xs text-center text-gray-500 mt-1">叫同學輸入房號 <b>${MP.code}</b> 加入</div>`:'<div class="text-center text-gray-500 mt-3">等房主開始…</div>');
+  }else if(r.state==='play'&&r.q){
+    const q=r.q,qi=r.qi;if(MP.seen[qi]==null)MP.seen[qi]=Date.now();
+    const turn=r.mode==='coop'?mpTurn(r,ps):null,ans=(r.ans||{})[qi]||{},mine=r.mode==='battle'||(turn&&turn[0]===me),myA=r.mode==='coop'&&turn?ans[turn[0]]:ans[me],done=q.done;
+    h+=`<div class="flex justify-between text-sm font-bold"><span>第 ${qi+1}/20 題</span><span>${r.mode==='coop'?'⭐ 全隊 '+(+r.score||0)+' 分':''}</span></div>
+    <div class="text-xs text-white bg-[#3b4632] rounded-full px-3 py-1 inline-block mt-1">${esc(q.topic)}｜${TN[q.lv]||''}${q.wr?'・筆算':''}</div>
+    <div class="text-3xl font-extrabold text-center py-3">${html(esc(q.q))}${String(q.q).includes('?')?'':' = ?'}</div>
+    <div class="h-2.5 bg-gray-200 rounded-full overflow-hidden"><div id="mpBar" class="h-full bg-emerald-500"></div></div><div id="mpWait" class="text-center text-xs text-amber-700 min-h-[16px] mt-1"></div>
+    <div class="text-center text-sm my-2 font-bold ${mine?'text-emerald-700':'text-gray-500'}">${done?(myA&&myA.pick===q.a?'✅ 答啱！':'正確答案已經標咗綠色'):r.mode==='coop'?(mine?'輪到你答！':'輪到 '+esc(turn[1].name)+' 答，可以口頭幫手'):(ans[me]?'已作答，等其他同學…':'快啲揀答案！')}</div>
+    <div class="grid grid-cols-3 gap-2">${(q.opts||[]).map(o=>{let c='bg-white border-[#c9a46a]';if(done&&o===q.a)c='bg-emerald-400 border-emerald-600';else if(myA&&myA.pick===o)c=done?'bg-red-400 border-red-600':'bg-sky-200 border-sky-400';return `<button data-op="${esc(o)}" class="btn ${c} text-xl font-extrabold rounded-2xl py-4 shadow border-b-[6px]" ${(!mine||ans[me]||done)?'disabled':''}>${html(esc(o))}</button>`;}).join('')}</div>
+    <div class="mt-3 text-sm">${list}</div>`;
+  }else if(r.state==='end'){
+    const ps2=[...ps].sort((a,b)=>r.mode==='battle'?(+b[1].score||0)-(+a[1].score||0):(+b[1].correct||0)-(+a[1].correct||0));
+    h+=`<div class="text-center text-4xl mt-2">🏁</div>`+(r.mode==='coop'?`<div class="text-center text-2xl font-black">全隊 ${+r.score||0} 分</div><div class="text-xs text-center text-gray-500">已計完成20題＋10分${ps.every(([,p])=>(+p.correct||0)>0)?'、全員都答啱過＋5分':''}</div>`:'<div class="text-center text-2xl font-black">對戰結果</div>')+
+    `<div class="mt-2">${ps2.map(([id,p],i)=>`<div class="flex justify-between border-b py-2 ${id===me?'font-bold':''}"><span>${r.mode==='battle'?(['🥇','🥈','🥉'][i]||i+1)+' ':''}${esc(p.name)}</span><span>答啱 ${+p.correct||0}${r.mode==='battle'?'・'+(+p.score||0)+' 分':''}</span></div>`).join('')}</div>
+    <div class="text-center text-amber-700 font-bold mt-2">${MP.coinMsg||''}</div><div class="text-sm mt-3">${MP.tb||''}</div><button id="mpBack" class="btn w-full mt-3 bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button>`;
+  }
+  mpShow(h+'</div>');
+  $('mpX').onclick=mpQuit;if($('mpBack'))$('mpBack').onclick=mpQuit;if($('mpGo'))$('mpGo').onclick=mpStart;
+  document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>mpAnswer(b.dataset.op));
+  if(r.state==='end')mpFinish();
+}
+async function mpStart(){const r=MP.room;MP.scored=-1;MP.nexted=-1;
+  const bad=mpPl(r).filter(([,p])=>p.g!=null&&+p.g!==+r.g);if(bad.length){alert('有同學唔係 P'+r.g+'，唔可以開始：'+bad.map(([,p])=>p.name).join('、'));return;}
+  const ps0=mpPl(r);try{await fb('rooms/'+MP.code,'PATCH',{state:'play',qi:0,q:{...mpMakeQ(+r.g,0),who:ps0[0][0]},order:ps0.map(x=>x[0]),score:0,streak:0,ans:null,st:Date.now(),t:Date.now()});}catch(e){console.error(e);}}
+async function mpAnswer(o){const r=MP&&MP.room;if(!r||r.state!=='play')return;const qi=r.qi;if(MP.pick[qi])return;MP.pick[qi]=o;
+  try{await fb(`rooms/${MP.code}/ans/${qi}/${encodeURIComponent(MP.pid)}`,'PUT',{pick:o,ms:Date.now()-MP.seen[qi]});}catch(e){console.error(e);MP.pick[qi]=null;}}
+function mpTick(){
+  if(!MP||!MP.room)return;const r=MP.room;if(r.state!=='play'||!r.q)return;
+  const q=r.q,left=q.time-(Date.now()-(MP.seen[r.qi]||Date.now()))/1000,b=$('mpBar');
+  if(b){const p=q.done?0:Math.max(0,left/q.time);b.style.width=p*100+'%';b.className='h-full '+(p>.5?'bg-emerald-500':p>.25?'bg-amber-500':'bg-red-500');}
+  const wt=$('mpWait');if(wt)wt.textContent=(!q.done&&left<-2)?'⏳ 等緊房主部機回應…（超過幾秒會由隊友接手）':'';
+  const ps=mpPl(r),ans=(r.ans||{})[r.qi]||{},host=r.host===MP.pid,bk=(ps.find(([id])=>id!==r.host)||[])[0]===MP.pid;
+  if(!host&&!bk)return;
+  if(!q.done){if(MP.scored===r.qi)return;const all=r.mode==='coop'?!!ans[mpTurn(r,ps)[0]]:ps.every(([id])=>ans[id]);if(host?(all||left<=-1):left<=-6)mpScore();}
+  else if(Date.now()-(q.doneAt||0)>(host?1800:7000))mpNext();
+}
+async function mpScore(){
+  const r=MP.room,q=r.q,ps=mpPl(r),ans=(r.ans||{})[r.qi]||{},up={'q/done':true,'q/doneAt':Date.now(),t:Date.now()},pts=q.wr?5:q.lv;MP.scored=r.qi;
+  if(r.mode==='coop'){const [id,p]=mpTurn(r,ps),a=ans[id];let sc=+r.score||0,st=+r.streak||0;
+    if(a&&a.pick===q.a){st++;sc+=pts;if(st%3===0)sc+=2;up[`players/${id}/correct`]=(+p.correct||0)+1;}else st=0;up.score=sc;up.streak=st;}
+  else ps.forEach(([id,p])=>{const a=ans[id];if(a&&a.pick===q.a){up[`players/${id}/correct`]=(+p.correct||0)+1;up[`players/${id}/score`]=(+p.score||0)+pts*10+Math.max(0,Math.round(10*(1-(a.ms||0)/1000/q.time)));}});
+  try{await fb('rooms/'+MP.code,'PATCH',up);}catch(e){console.error(e);MP.scored=-1;}
+}
+async function mpNext(){
+  const r=MP.room;if(MP.nexted===r.qi)return;MP.nexted=r.qi;const qi=r.qi+1;
+  if(qi>=20){const ps=mpPl(r),up={state:'end',t:Date.now()};
+    if(r.mode==='coop'){let sc=(+r.score||0)+10;if(ps.every(([,p])=>(+p.correct||0)>0))sc+=5;up.score=sc;}
+    try{await fb('rooms/'+MP.code,'PATCH',up);if(r.mode==='coop'&&!U.test)fb('teamBoard','POST',{g:+r.g,score:up.score,names:ps.map(([,p])=>p.name).join('、'),dur:Math.round((Date.now()-(+r.st||Date.now()))/1000),t:Date.now()}).catch(e=>console.error(e));}catch(e){console.error(e);MP.nexted=-1;}return;}
+  try{await fb('rooms/'+MP.code,'PATCH',{qi,q:{...mpMakeQ(+r.g,qi),who:mpNextWho(r,mpPl(r))},t:Date.now()});}catch(e){console.error(e);MP.nexted=-1;}
+}
+async function mpFinish(){
+  if(!MP||MP.paid)return;MP.paid=true;const r=MP.room,p=(r.players||{})[MP.pid]||{},c=(+p.correct||0)*2;
+  D.coins+=c;
+  const rk=mpPl(r).sort((a,b)=>(+b[1].score||0)-(+a[1].score||0)).findIndex(([id])=>id===MP.pid)+1,np=mpPl(r).length;
+  D.mp=D.mp||{coop:0,battle:0,wins:0,best:0};if(r.mode==='coop'){D.mp.coop=(D.mp.coop||0)+1;D.mp.best=Math.max(D.mp.best||0,+r.score||0);}else{D.mp.battle=(D.mp.battle||0)+1;if(rk===1&&np>1)D.mp.wins=(D.mp.wins||0)+1;}
+  const nbd=BADGES.filter(b=>b.mp&&!D.badges.includes(b.id)&&b.ok());nbd.forEach(b=>D.badges.push(b.id));save(1);
+  MP.coinMsg=`🪙 你答啱 ${+p.correct||0} 題，得 ${c} 金幣`+(nbd.length?'<br>🏅 新徽章：'+nbd.map(b=>b.n).join('、')+'（商店有新嘢解鎖！）':'');
+  if(!U.guest)fb('runs/'+wkKey(),'POST',{rank:r.mode==='battle'?rk:0,n:np,who:uname(),cls:U.g+U.c,g:+r.g,mode:r.mode==='coop'?'組隊':'對戰',score:r.mode==='coop'?+r.score||0:+p.score||0,correct:+p.correct||0,total:20,t:Date.now()}).then(rcClear).catch(e=>console.error(e));
+  if(r.mode==='coop'){try{const o=await fb('teamBoard');const rows=Object.values(o||{}).filter(x=>x&&+x.g===+r.g&&(+x.t||0)>=(+A.resetAt||0)).sort((a,b)=>b.score-a.score).slice(0,5);
+    MP.tb=`<div class="font-bold">🏆 P${+r.g} 組隊排行榜</div>`+(rows.map((x,i)=>`<div class="flex justify-between border-b py-1"><span>${i+1}. ${esc(x.names)}</span><b>${+x.score||0}</b></div>`).join('')||'<div class="text-gray-400">未有紀錄</div>');}catch(e){console.error(e);}}
+  if(MP)mpRender();
+}
+async function mpQuit(){
+  const m=MP;MP=null;$('mp').classList.add('hidden');$('mp').innerHTML='';if(!m){if(U)renderHome();return;}
+  clearInterval(m.tick);clearInterval(m.poll);if(m.es)m.es.close();
+  if(m.room&&m.room.state!=='end'){try{if(m.room.host===m.pid)await fb('rooms/'+m.code,'DELETE');else await fb(`rooms/${m.code}/players/${encodeURIComponent(m.pid)}`,'DELETE');}catch(e){console.error(e);}}
+  if(U)renderHome();
+}
+$('bMp').onclick=()=>mpMenu();
+
+(async()=>{
+  try{const f=await window.sayoStorage.getItem('dinoFB');FB=f||FB_DEFAULT;const tp=await window.sayoStorage.getItem('dinoTPin2');if(tp)TPIN=tp;}catch(e){console.error(e);}
+  if(FB){try{const s=await fb('settings/anchors');if(s)A={...DEF_ANCHORS,...s};}catch(e){console.error(e);}}
+  try{const a=await window.sayoStorage.getItem('dinoAnchors');if(a&&!FB)A={...DEF_ANCHORS,...JSON.parse(a)};
+    const b=await window.sayoStorage.getItem('dinoBoard');if(b)BOARD=JSON.parse(b)||[];
+    const l=await window.sayoStorage.getItem('dinoLast');if(l){const u=JSON.parse(l);if(['信','望','愛'].includes(u.c)){LG.g=u.g;LG.c=u.c;renderLogin();$('lgN').value=u.no;}}}catch(e){console.error(e);}
+  renderLogin();if(LG.g){try{const l=JSON.parse(await window.sayoStorage.getItem('dinoLast'));if(l)$('lgN').value=l.no;}catch(e){console.error(e);}$('bLogin').disabled=!$('lgN').value;}
+  applyLook();resize();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
