@@ -854,10 +854,27 @@ const RIDERS={
  sci:{n:'小科學家',top:0x6fa8dc,pants:0x5a6270,hair:0x6b4a2a,hs:'messy',coat:0xf8f8f8,glasses:1},
  chef:{n:'小廚師',top:0xffffff,pants:0x2b2b2b,hair:0x5a3a22,hs:'short',hat:'chef',scarf:0xe63946,dots:1},
  astro:{n:'太空人',top:0xeef1f4,pants:0xeef1f4,hair:0x3a2416,hs:'short',hat:'helmet',panel:0x3d7cc9},
- tam:{n:'譚主任',top:0x3d7cc9,pants:0x333a44,hair:0x2a1d14,hs:'side',glasses:1,lanyard:0xe9a23b,collar:1},
- chan:{n:'陳校長',top:0xffffff,jacket:0x1f2a44,pants:0x1f2a44,hair:0x9a9a9a,hs:'side',tie:0xb91c1c,glasses:1},
+ tam:{n:'譚主任',top:0x17191c,pants:0x101114,hair:0x140f0c,hs:'sweep',shades:1,tee:0x2a3036,zipper:0x3dcdc2,alien:1,ufo:1},
+ chan:{n:'陳校長',top:0xffffff,jacket:0x1b326e,pants:0x14243f,hair:0x14110e,hs:'part',tie:0xd72626,glasses:'rect'},
  knight:{n:'對戰騎士',top:0xaab3bd,pants:0x6b7380,hair:0x333333,hs:'short',hat:'knight',armor:1}};
-Object.entries({kid:{back:'bag',bagc:0x2b4c7e,bt:'鐸'},kidG:{back:'bag',bagc:0xd9486b,bt:'鐸'},pe:{back:'num',bt:'7'},sci:{back:'coat'},chef:{back:'bow'},astro:{back:'pack'},tam:{back:'bag',bagc:0x55606e,bt:'譚'},chan:{back:'suit'},knight:{back:'cape'}}).forEach(([k,v])=>Object.assign(RIDERS[k],v));
+Object.entries({kid:{back:'bag',bagc:0x2b4c7e,bt:'鐸'},kidG:{back:'bag',bagc:0xd9486b,bt:'鐸'},pe:{back:'num',bt:'7'},sci:{back:'coat'},chef:{back:'bow'},astro:{back:'pack'},tam:{back:'bag',bagc:0x1b1e22},chan:{back:'suit'},knight:{back:'cape'}}).forEach(([k,v])=>Object.assign(RIDERS[k],v));
+function attachAlien(parent){const a=new THREE.Group(),mint=SM(0x7dcea0),dark=SM(0x4eae7c),eye=SM(0x111111);
+  mesh(SPH,mint,a,0,.1,0,.09,.11,.08);mesh(SPH,mint,a,0,.28,0,.13,.12,.12);
+  [-1,1].forEach(s=>mesh(SPH,eye,a,s*.045,.29,.1,.038,.05,.018));
+  addBox(a,.012,.09,.012,dark,0,.4,0);mesh(SPH,SM(0xb8f5d4),a,0,.46,0,.028,.028,.028);
+  [-1,1].forEach(s=>{const arm=addBox(a,.035,.028,.1,dark,s*.1,.14,.04);arm.rotation.x=-.7;arm.rotation.z=s*.4;});
+  [-1,1].forEach(s=>addBox(a,.035,.05,.035,dark,s*.035,0,.02));
+  a.position.set(-.12,.34,.22);a.rotation.set(.55,.4,.18);parent.add(a);return a;}
+function addBox(p,w,h,d,m,x,y,z){const b=box(w,h,d,m);b.position.set(x,y,z);p.add(b);return b;}
+function attachUfo(parent){const u=new THREE.Group(),hull=SM(0xb7bcc6);
+  const rim=new THREE.MeshStandardMaterial({color:0x2dd4bf,emissive:0x14b8a6,emissiveIntensity:.55,roughness:.45,flatShading:true});
+  const dome=new THREE.MeshStandardMaterial({color:0xe7fff8,emissive:0x99f6e4,emissiveIntensity:.28,roughness:.25,flatShading:true,transparent:true,opacity:.82});
+  mesh(new THREE.CylinderGeometry(.16,.2,.045,8),hull,u,0,0,0);
+  mesh(new THREE.CylinderGeometry(.23,.23,.016,10),rim,u,0,-.012,0);
+  mesh(new THREE.SphereGeometry(.09,8,6,0,Math.PI*2,0,Math.PI/2),dome,u,0,.03,0);
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(.055,.36,6,1,true),new THREE.MeshBasicMaterial({color:0xc6f56a,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide}));
+  beam.rotation.x=Math.PI;beam.position.y=-.16;beam.scale.set(.7,.7,.7);u.add(beam);
+  u.position.set(-.05,1.08,.36);parent.add(u);return u;}
 function txtPlane(t,bg,fg,w,h){const c=document.createElement('canvas');c.width=128;c.height=Math.round(128*h/w);const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.font=`900 ${Math.round(c.height*.7)}px "Noto Sans HK",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(t,c.width/2,c.height/2+2);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,roughness:.9}));}
 const hx=n=>'#'+n.toString(16).padStart(6,'0');
@@ -882,13 +899,14 @@ function riderMesh(id){const r=RIDERS[id],g=new THREE.Group(),sk=SM(0xf2c9a0),to
   if(r.stripe)[-1,1].forEach(s=>add(box(.03,.42,.26,SM(r.stripe)),ub,s*.2,.24,0));
   if(r.lanyard){[-1,1].forEach(s=>{const l=add(box(.02,.22,.02,SM(r.lanyard)),ub,s*.05,.34,F-.004);l.rotation.z=s*.25;});add(box(.08,.1,.02,SM(0xffffff)),ub,0,.2,F-.006);}
   if(r.scarf)add(box(.3,.07,.27,SM(r.scarf)),ub,0,.45,0);
+  if(r.zipper){add(box(.016,.34,.014,SM(r.zipper)),ub,0,.26,F-.012);if(r.tee)add(box(.12,.07,.014,SM(r.tee)),ub,0,.4,F-.01);}
   if(r.dots)[-1,1].forEach(s=>[.14,.24,.34].forEach(y=>mesh(SPH,SM(0x222222),ub,s*.06,y,F-.004,.016,.016,.01)));
   if(r.panel){add(box(.2,.14,.02,SM(r.panel)),ub,0,.3,F-.003);add(box(.32,.34,.12,SM(0xdfe3e8)),ub,0,.26,.18);}
   if(r.armor){add(box(.44,.06,.27,SM(0x6b4a2a)),ub,0,.06,0);mesh(SPH,met,ub,0,.3,F,.12,.12,.03);}
   const BZ=.128;let cape=null;
-  if(r.back==='bag'){add(box(.34,.36,.15,SM(r.bagc)),ub,0,.22,BZ+.075);add(box(.28,.12,.04,SM(0xf2f2f2)),ub,0,.09,BZ+.16);
-    if(r.bt)add(txtPlane(r.bt,'#ffffff',hx(r.bagc),.15,.15),ub,0,.28,BZ+.153);
-    [-1,1].forEach(s=>add(box(.045,.4,.02,SM(0x2a2a2a)),ub,s*.15,.25,F-.006));}
+  if(r.back==='bag'){add(box(.34,.36,.15,SM(r.bagc)),ub,0,.22,BZ+.075);if(r.bt){add(box(.28,.12,.04,SM(0xf2f2f2)),ub,0,.09,BZ+.16);add(txtPlane(r.bt,'#ffffff',hx(r.bagc),.15,.15),ub,0,.28,BZ+.153);}
+    [-1,1].forEach(s=>add(box(.045,.4,.02,SM(0x2a2a2a)),ub,s*.15,.25,F-.006));
+    if(r.alien)g.userDataAlien=attachAlien(ub);}
   if(r.back==='num')add(txtPlane(r.bt,hx(r.top),'#ffffff',.3,.3),ub,0,.25,BZ+.004);
   if(r.back==='coat'){add(box(.46,.32,.03,out),ub,0,-.05,BZ+.01);add(box(.012,.3,.01,SM(0xbbbbbb)),ub,0,-.05,BZ+.03);}
   if(r.back==='bow'){const rm=SM(r.scarf||0xe63946);add(box(.44,.04,.01,rm),ub,0,.06,BZ+.004);[-1,1].forEach(s=>{const c=mesh(CONE,rm,ub,s*.07,.06,BZ+.02,.05,.1,.03);c.rotation.z=s*Math.PI/2;const t=add(box(.035,.18,.01,rm),ub,s*.03,-.04,BZ+.015);t.rotation.z=s*.2;});}
@@ -903,10 +921,14 @@ function riderMesh(id){const r=RIDERS[id],g=new THREE.Group(),sk=SM(0xf2c9a0),to
     add(box(.07,.018,.02,hm),hd,s*.075,.085,-.185).rotation.z=-s*.1;mesh(SPH,SM(0xf4a3a3),hd,s*.13,-.06,-.165,.035,.022,.01);});
   mesh(SPH,sk,hd,0,-.02,-.2,.028,.028,.025);add(box(.07,.018,.02,SM(0xb5534f)),hd,0,-.095,-.188);
   mesh(SPH,hm,hd,0,.07,.02,.225,.17,.225);mesh(SPH,hm,hd,0,-.02,.07,.21,.19,.17);
-  const fr=add(box(.32,.07,.07,hm),hd,r.hs==='side'?.03:0,.13,-.165);if(r.hs==='side')fr.rotation.z=-.18;
+  if(r.hs==='sweep'){mesh(SPH,hm,hd,.05,.11,-.02,.16,.12,.14);const lock=add(box(.24,.05,.08,hm),hd,.15,.09,-.1);lock.rotation.set(.2,-.4,-.6);add(box(.08,.035,.07,hm),hd,-.11,.11,-.12);}
+  else if(r.hs==='part'){const fr=add(box(.18,.038,.055,hm),hd,.045,.16,-.14);fr.rotation.z=-.12;add(box(.01,.025,.09,SM(0x3a2e28)),hd,.012,.175,-.06);}
+  else{const fr=add(box(.32,.07,.07,hm),hd,r.hs==='side'?.03:0,.13,-.165);if(r.hs==='side')fr.rotation.z=-.18;}
   if(r.hs==='pony'){[-1,1].forEach(s=>mesh(SPH,hm,hd,s*.17,-.08,.03,.07,.16,.09));const p=mesh(CAP(.07,.2),hm,hd,0,-.05,.27);p.rotation.x=-.6;mesh(SPH,SM(0xc0392b),hd,0,.06,.21,.05,.05,.05);}
   if(r.hs==='messy')[[-.08,.2,0],[.06,.22,.04],[.14,.16,-.04],[-.15,.15,.05]].forEach(([x,y,z])=>{const c=mesh(CONE,hm,hd,x,y,z,.06,.12,.06);c.rotation.z=-x*3;});
-  if(r.glasses){const fm=SM(0x222222);[-1,1].forEach(s=>add(new THREE.Mesh(new THREE.TorusGeometry(.048,.009,6,16),fm),hd,s*.075,.02,-.2));add(box(.05,.01,.01,fm),hd,0,.03,-.205);}
+  if(r.shades){const frame=SM(0x0c0c0e),lens=SM(0x16181c);[-1,1].forEach(s=>add(box(.092,.04,.012,lens),hd,s*.052,.03,-.198));add(box(.04,.01,.01,frame),hd,0,.032,-.204);[-1,1].forEach(s=>{const t=add(box(.014,.01,.08,frame),hd,s*.108,.032,-.15);t.rotation.y=s*.45;});}
+  else if(r.glasses==='rect'){const fm=SM(0x1a1a1a);[-1,1].forEach(s=>{add(box(.096,.008,.012,fm),hd,s*.062,.05,-.204);add(box(.096,.008,.012,fm),hd,s*.062,0,-.204);add(box(.008,.05,.012,fm),hd,s*.108,.025,-.204);add(box(.008,.05,.012,fm),hd,s*.016,.025,-.204);});add(box(.026,.008,.012,fm),hd,0,.028,-.206);}
+  else if(r.glasses){const fm=SM(0x222222);[-1,1].forEach(s=>add(new THREE.Mesh(new THREE.TorusGeometry(.048,.009,6,16),fm),hd,s*.075,.02,-.2));add(box(.05,.01,.01,fm),hd,0,.03,-.205);}
   if(r.hat==='band')add(new THREE.Mesh(new THREE.CylinderGeometry(.228,.228,.05,18,1,true),SM(0xe63946)),hd,0,.08,0);
   if(r.hat==='chef'){add(new THREE.Mesh(new THREE.CylinderGeometry(.17,.16,.2,16),SM(0xffffff)),hd,0,.24,0);mesh(SPH,SM(0xffffff),hd,0,.38,0,.22,.12,.22);}
   if(r.hat==='helmet'){add(new THREE.Mesh(new THREE.SphereGeometry(.31,20,14),new THREE.MeshStandardMaterial({color:0xcfe8ff,transparent:true,opacity:.28,roughness:.1,metalness:.2})),hd,0,.01,0);add(new THREE.Mesh(new THREE.TorusGeometry(.2,.04,8,20),SM(0xdfe3e8)),hd,0,-.24,0).rotation.x=Math.PI/2;}
@@ -915,7 +937,8 @@ function riderMesh(id){const r=RIDERS[id],g=new THREE.Group(),sk=SM(0xf2c9a0),to
     const el=grp(sh,0,-.27,0);el.rotation.x=.5;mesh(CAP(.055,.14),out,el,0,-.1,0);
     if(r.jacket||r.coat)mesh(CAP(.058,.02),SM(0xffffff),el,0,-.2,0);
     mesh(SPH,met||sk,el,0,-.25,0,.065,.065,.065);return sh;});
-  const tg=tagSprite(r.n);tg.position.y=1.3;g.add(tg);g.userData={arms,ub,cape};return g;}
+  const ufo=r.ufo?attachUfo(g):null;
+  const tg=tagSprite(r.n);tg.position.y=1.3;g.add(tg);g.userData={arms,ub,cape,ufo,alien:g.userDataAlien||null,armBase:r.shades?1.12:1};return g;}
 const board=new THREE.Group();dino.add(board);board.visible=false;
 const deck=box(.7,.08,1.7,SM(0xe76f51));deck.position.y=.32;board.add(deck);
 const stripe=box(.2,.085,1.6,SM(0xffffff));stripe.position.y=.325;stripe.castShadow=false;board.add(stripe);
@@ -993,7 +1016,7 @@ function mountAnim(r=1){
     u.hd.rotation.x=u.hx+Math.sin(ph+.6)*.08*r;u.tl.rotation.x=u.tx-.35*r-.3*a;u.tl.rotation.z=Math.sin(t*(u.W?6:3))*.25;
     if(u.wings){const f=a>.1?.25+Math.sin(t*15)*.75:.45+Math.sin(t*4)*.2*(.3+r);u.wings[0].w.rotation.z=-f;u.wings[1].w.rotation.z=f;u.wings[0].o.rotation.z=-f*.5;u.wings[1].o.rotation.z=f*.5;}
     if(u.ts)u.ts.forEach((s,i)=>{if(i)s.rotation.y=Math.sin(t*3-i*.8)*.18;});}
-  if(riderObj){const s=Math.sin(PS.ph*2),ud=riderObj.userData;ud.arms.forEach((a,i)=>a.rotation.x=1.0+s*.06*(i?1:-1));if(ud.ub)ud.ub.rotation.x=-.12+s*.03;if(ud.cape)ud.cape.rotation.x=-(.2+.25*clamp(ATT/13+(G&&G.on?G.speed/18:0),0,1)+Math.sin(performance.now()/170)*.07+PS.air*.3);}}
+  if(riderObj){const s=Math.sin(PS.ph*2),ud=riderObj.userData,t=performance.now()/1000;ud.arms.forEach((a,i)=>a.rotation.x=(ud.armBase||1)+s*.06*(i?1:-1));if(ud.ub)ud.ub.rotation.x=-.12+s*.03;if(ud.cape)ud.cape.rotation.x=-(.2+.25*clamp(ATT/13+(G&&G.on?G.speed/18:0),0,1)+Math.sin(t*6)*.07+PS.air*.3);if(ud.ufo){ud.ufo.position.y=1.08+Math.sin(t*1.7)*.03;ud.ufo.rotation.y=t*.45;}if(ud.alien)ud.alien.rotation.z=.18+Math.sin(t*3)*.08;}}
 const setSkin=()=>dm.color.setHex((SKINS.find(s=>s.id===D.skin)||SKINS[0]).c);
 function applyLook(){D.items=D.items||{};setSkin();setScene(D.scene);setMount();}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();}
