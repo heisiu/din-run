@@ -70,6 +70,10 @@ html,body{font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-ser
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .ov{background:rgba(24,29,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #modal>div,#mp>div{max-width:470px;margin-left:auto;margin-right:auto}
+#mp.mp-live{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+#mp.mp-live>div{pointer-events:auto;margin-top:.5rem}
+#mp.mp-live{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
+#mp.mp-live>div{pointer-events:auto;margin-top:.5rem}
 #modal>div{border-radius:24px;padding:18px 18px 20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
 #mTitle{font-size:19px;color:#2d3526}
 #mClose{width:36px;height:36px;border-radius:999px;background:#f3ede1;font-size:15px;color:#3b4632}
@@ -102,10 +106,11 @@ html,body{font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-ser
     <div class="flex justify-between items-center text-lg font-bold gap-2">
       <div id="lives" class="text-xl bg-[#3b4632]/85 rounded-full px-3 py-1 shadow"></div>
       <div class="bg-[#3b4632]/85 text-white rounded-full px-3 py-1 shadow">⭐ <span id="score">0</span></div>
-      <div class="bg-[#3b4632]/85 text-yellow-200 rounded-full px-3 py-1 shadow">🪙 <span id="gcoin">0</span></div>
+      <div id="hudCoin" class="bg-[#3b4632]/85 text-yellow-200 rounded-full px-3 py-1 shadow">🪙 <span id="gcoin">0</span></div>
       <button id="bPause" aria-label="暫停" class="btn pointer-events-auto shrink-0 bg-[#3b4632]/85 text-white rounded-full w-10 h-10 shadow flex items-center justify-center text-lg">⏸</button>
     </div>
     <div id="streak" class="text-center mt-1 font-bold text-orange-600 h-6 drop-shadow"></div>
+    <div id="mpWho" class="hidden text-center text-sm font-extrabold text-[#1c2616] drop-shadow"></div>
     <div id="qbox" class="hidden pointer-events-auto mt-1 bg-[#fffaf0]/95 rounded-3xl shadow-2xl p-4 text-center border-4 border-[#3b4632]/80">
       <div class="flex justify-between items-center mb-2 gap-2">
         <div id="qtag" class="text-xs font-bold text-white bg-[#3b4632] rounded-full px-3 py-1 truncate"></div>
@@ -612,19 +617,16 @@ function warnDisc(s=1){const g=new THREE.Group();
   sh.rotation.x=-Math.PI/2;sh.position.y=.018;g.add(sh);
   const ring=new THREE.Mesh(new THREE.RingGeometry(.46*s,.82*s,24),cache('warnRing',()=>new THREE.MeshBasicMaterial({color:0xff6a1a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide})));
   ring.rotation.x=-Math.PI/2;ring.position.y=.03;g.add(ring);return g;}
-function pillarMesh(hazard=false){const g=new THREE.Group();const h=R(95,120)/100,r=.3;
+function pillarMesh(hazard=false,h){const g=new THREE.Group();if(h==null)h=R(95,120)/100;const r=.3;
   const mat=hazard?cache('hazPillar',()=>new THREE.MeshStandardMaterial({color:0xe0b15a,roughness:.85,flatShading:true})):pillarM;
   const c=new THREE.Mesh(cG('CylinderGeometry',r,r*1.06,h,8),mat);c.position.y=h/2;c.castShadow=true;g.add(c);
   const d=new THREE.Mesh(cG('SphereGeometry',r,8,5,0,Math.PI*2,0,Math.PI/2),mat);d.position.y=h;d.castShadow=true;g.add(d);
   if(hazard){const band=new THREE.Mesh(cG('CylinderGeometry',r*1.14,r*1.14,.14,8),cL(0xc2410c));band.position.y=h*.62;band.castShadow=true;g.add(band);g.add(warnDisc(1.05));}
   g.position.x=(Math.random()-.5)*.3;return g;}
-function cactusMesh(s=1,hazard=false){const g=new THREE.Group(),body=hazard?0xd4652f:0x8a9a78,edge=hazard?0x7a3010:body,m=cL(body);
-  if(hazard){const rim=box(.62*s,1.66*s,.62*s,cL(edge));rim.position.y=.8*s;g.add(rim);}
+function cactusMesh(s=1){const g=new THREE.Group(),m=cL(0x8a9a78);
   const t=box(.45*s,1.5*s,.45*s,m);t.position.y=.75*s;g.add(t);
   const a=box(.6*s,.25*s,.25*s,m);a.position.set(.4*s,.8*s,0);g.add(a);const a2=box(.25*s,.5*s,.25*s,m);a2.position.set(.6*s,1.05*s,0);g.add(a2);
-  const b=box(.6*s,.25*s,.25*s,m);b.position.set(-.4*s,.6*s,0);g.add(b);const b2=box(.25*s,.4*s,.25*s,m);b2.position.set(-.6*s,.8*s,0);g.add(b2);
-  if(hazard){const spine=cL(0xfff6df);[[.2,.45,.24],[0,1.2,.24],[-.18,.72,.24],[.62,1.22,.14],[-.58,.95,.14]].forEach(([x,y,z])=>{const sp=box(.07*s,.18*s,.07*s,spine);sp.position.set(x*s,y*s,z*s);g.add(sp);});g.add(warnDisc(s));}
-  return g;}
+  const b=box(.6*s,.25*s,.25*s,m);b.position.set(-.4*s,.6*s,0);g.add(b);const b2=box(.25*s,.4*s,.25*s,m);b2.position.set(-.6*s,.8*s,0);g.add(b2);return g;}
 const SPH=new THREE.SphereGeometry(1,22,16),CONE=new THREE.ConeGeometry(1,1,12),CAP=(r,l)=>new THREE.CapsuleGeometry(r,l,6,14);
 const mesh=(geo,m,p,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o;};
 const wingGeo=(pts)=>{const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>s.lineTo(p[0],p[1]));const g=new THREE.ShapeGeometry(s);g.rotateX(Math.PI/2);return g;};
@@ -699,7 +701,16 @@ const legs=[-.285,.285].map(x=>{const g=grp(rig,x,1.06,.105);
 scene.add(dino);
 const smooth=u=>u*u*(3-2*u);
 const clamp=THREE.MathUtils.clamp;
-function animDino(ph,sp,a,pelvis,duck,brake){
+torso.userData.part='torso';head.userData.part='head';jaw.userData.part='jaw';
+arms.forEach(g=>{g.userData.part='arm';});eyes.forEach(g=>{g.userData.part='eye';});
+legs.forEach(L=>{L.g.userData.part='leg';L.k.userData.part='knee';L.f.userData.part='foot';});
+torso.traverse(o=>{if(o.isMesh&&o.geometry===bodyGeo)o.userData.part='body';});
+const BODY_GEO_REST=bodyGeo.clone();BODY_GEO_REST.boundingSphere=bodyGeo.boundingSphere;
+const MP_TEMPLATE=rig.clone(true);
+const RIG={root:dino,rig,torso,head,jaw,arms,eyes,legs,bodyPoints,bodyRest,mat:dm,local:true,air:0,dk:0};
+function animDino(ph,sp,a,pelvis,duck,brake,P){
+  if(!P)P=RIG;
+  const legs=P.legs,torso=P.torso,head=P.head,arms=P.arms,jaw=P.jaw,eyes=P.eyes,bodyPoints=P.bodyPoints,bodyRest=P.bodyRest;
   const r=smooth(clamp(sp/8,0,1)),t=performance.now()/1000,idle=1-r;
   const damp=(1-a)*(1-.65*duck), travel=STEP*STANCE*.50;
   legs.forEach(({g,k,f},i)=>{
@@ -1038,8 +1049,8 @@ function start(){
 }
 const obstacles=[];
 function spawn(){const bird=G.qi>=2&&Math.random()<.4;const o=bird?birdMesh():CTH.g();o.userData.bird=bird;const first=!G.spawned;G.spawned=true;o.position.z=first?(G.grade<=2?-100:-86):-70;scene.add(o);obstacles.push(o);}
-function jump(){if(!G||!G.on||G.paused)return;if(G.y<=0.001){G.vy=10.5;G.y=.001;G.duck=0;PS.land=0;sfx('jump');}else if(G.vy<0&&G.y<.9)G.jbuf=.15;}
-function duck(){if(G&&G.on&&!G.paused){G.duck=.7;G.jbuf=0;if(G.y>0)G.vy=-18;}}
+function jump(){if(MP&&MP.running)return mpJump();if(!G||!G.on||G.paused)return;if(G.y<=0.001){G.vy=10.5;G.y=.001;G.duck=0;PS.land=0;sfx('jump');}else if(G.vy<0&&G.y<.9)G.jbuf=.15;}
+function duck(){if(MP&&MP.running)return mpDuck();if(G&&G.on&&!G.paused){G.duck=.7;G.jbuf=0;if(G.y>0)G.vy=-18;}}
 function ask(){
   D.tier=D.tier||{};const t=pickTopic(),lv=D.tier[t.n]||2;let q;
   for(let k=0;k<5;k++){q=t.f(lv);if(q&&q.w&&q.w.length===2)break;}
@@ -1136,7 +1147,7 @@ function update(dt){
   else if(G.phase==='q'){const q=G.cur;q.left-=dt;const r=Math.max(0,q.left/q.time),tb=$('tbar'),c=r>.5?'bg-emerald-500':r>.25?'bg-amber-500':'bg-red-500';tb.style.transform='scaleX('+r.toFixed(3)+')';if(G.tbc!==c){G.tbc=c;tb.className='h-full w-full origin-left '+c;}if(q.left<=0)answer(null);}
   else if(G.phase==='cool'){G.cool-=dt;if(G.cool<=0){$('qbox').classList.add('hidden');showCtrl(false);G.phase='run';if(G.qi%5===0&&10+(G.qi-5)*.35<(SPCAP[G.grade]||18))setTimeout(()=>flash(10+G.qi*.35>=(SPCAP[G.grade]||18)?'⚡ 已到最高速度':'⚡ 加速！','#f97316'),950);G.toSpawn=2+Math.min(4,Math.floor(G.qi/3));G.spawnT=(G.qi<2?2.15:Math.max(1.0,1.6-G.qi*.03))+Math.random()*(G.qi<2?.35:.5);}}
 }
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(G&&G.on){if(!G.paused)update(dt);}else{const tg=PV?0:$('over').classList.contains('hidden')?13:0;ATT+=Math.sign(tg-ATT)*Math.min(Math.abs(tg-ATT),(tg>ATT?9:11)*dt);dino.visible=true;runPose(dt,ATT,false);worldMove(ATT,dt);
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;if(MP&&MP.session)mpFrame(dt);else if(G&&G.on){if(!G.paused)update(dt);}else{const tg=PV?0:$('over').classList.contains('hidden')?13:0;ATT+=Math.sign(tg-ATT)*Math.min(Math.abs(tg-ATT),(tg>ATT?9:11)*dt);dino.visible=true;runPose(dt,ATT,false);worldMove(ATT,dt);
   if(PV){if(!pvDrag)dino.rotation.y+=PV.spin*dt;cam.position.set(0,1.9,5.2);cam.lookAt(0,.6,0);}}renderer.render(scene,cam);requestAnimationFrame(loop);}
 
 function end(){
@@ -1323,7 +1334,7 @@ async function openBoard(g,force){
 }
 $('bLogout').onclick=()=>{U=null;D=newD();applyLook();$('home').classList.add('hidden');$('login').classList.remove('hidden');renderLogin();};
 $('bStart').onclick=start;$('bAgain').onclick=start;
-function pauseGame(){if(!G||!G.on||G.paused)return;G.paused=true;
+function pauseGame(){if(MP&&MP.session)return;if(!G||!G.on||G.paused)return;G.paused=true;
   $('psInfo').textContent=`P${G.grade}・${G.mode}模式・已答 ${G.total} 題`;$('psScore').textContent=G.score;$('psCorrect').textContent=`${G.correct}/${G.total}`;$('psLives').textContent='❤️'.repeat(G.lives)||'—';
   if(AC&&wG){wG.gain.setTargetAtTime(0,AC.currentTime,.05);wLast=-1;}$('qbox').classList.add('invisible');$('ans').classList.add('invisible');$('pause').classList.remove('hidden');}
 function resumeGame(){if(!G||!G.paused)return;$('pause').classList.add('hidden');$('qbox').classList.remove('invisible');$('ans').classList.remove('invisible');last=performance.now();G.paused=false;}
@@ -1649,16 +1660,19 @@ function mpMenu(m=''){
   if(!FB)return modal('🤝 連機','<div class="py-4 text-gray-600">老師未設定 Firebase，暫時未可以連機。</div>');
   mpShow(`<div class="card p-5 mt-6 pop"><div class="flex justify-between items-center mb-4 pb-3 border-b border-[#efe7d8]"><div><div class="text-xs font-bold text-[#8a6a2f] tracking-widest">連機遊戲</div><h2 class="text-xl font-extrabold text-[#2d3526]">P${mpG()} 同級連機</h2></div><button id="mpX" class="btn w-9 h-9 rounded-full bg-[#f3ede1] text-[#3b4632]">✕</button></div>
   <div class="grid grid-cols-2 gap-2">
-  <button data-mk="coop" class="btn text-left rounded-2xl p-3 bg-emerald-50 border-2 border-emerald-200"><div class="text-2xl">🤝</div><div class="font-extrabold text-emerald-800 mt-1">開合作房</div><div class="text-xs text-emerald-700/80 mt-0.5">輪流答題・全隊計分</div></button>
-  <button data-mk="battle" class="btn text-left rounded-2xl p-3 bg-violet-50 border-2 border-violet-200"><div class="text-2xl">⚔️</div><div class="font-extrabold text-violet-800 mt-1">開對戰房</div><div class="text-xs text-violet-700/80 mt-0.5">同時作答・快又啱就高分</div></button>
+  <button data-mk="coop" class="btn text-left rounded-2xl p-3 bg-emerald-50 border-2 border-emerald-200"><div class="text-2xl">🤝</div><div class="font-extrabold text-emerald-800 mt-1">開合作房</div><div class="text-xs text-emerald-700/80 mt-0.5">每題先一齊跑，再輪流答</div></button>
+  <button data-mk="battle" class="btn text-left rounded-2xl p-3 bg-violet-50 border-2 border-violet-200"><div class="text-2xl">⚔️</div><div class="font-extrabold text-violet-800 mt-1">開對戰房</div><div class="text-xs text-violet-700/80 mt-0.5">每題先一齊跑，再搶答計分</div></button>
   </div>
   <div class="sec mt-5">輸入房號加入</div><div class="flex gap-2"><input id="mpCode" inputmode="numeric" maxlength="4" placeholder="0000" class="flex-1 min-w-0 border-2 border-[#e3d8c3] rounded-xl px-3 py-2.5 text-2xl font-extrabold text-center tracking-[.4em] outline-none focus:border-[#3b4632]"><button id="mpJoin" class="btn primary font-bold rounded-xl px-5">加入</button></div>
   <div id="mpMsg" class="mt-3 mb-3">${m?`<div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-extrabold text-base leading-relaxed px-3 py-3">${esc(m)}</div>`:''}</div>
   <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold rounded-xl px-3 py-2">🔒 你係 P${mpG()}，連機只會出 P${mpG()} 題目</div>
   <ul class="text-xs text-[#5b6650] mt-3 space-y-1 leading-relaxed">
-   <li>👥 只限同年級（可以跨班），每房最多 4 人</li>
+   <li>🏃 20 題，每題之前大家都一齊跑同跳，去到安全區先答嗰一題</li>
+   <li>🤝 合作：輪流答，每人一題，全隊一個分數</li>
+   <li>⚔️ 對戰：同一題一齊答，又快又啱分數更高</li>
    <li>📝 每局 20 題，全房題目一樣：第1–6題熱身關、第7–14題標準關、第15–20題大師關</li>
-   <li>💚 答錯唔扣分；房間閒置 10 分鐘會自動失效</li>
+   <li>💚 答錯唔扣分；撞到障礙先扣自己一條命。生命用完會變幽靈，仍然可以答題</li>
+   <li>👥 只限同年級（可以跨班），每房最多 4 人；房間閒置 10 分鐘會自動失效</li>
   </ul></div>`);
   $('mpX').onclick=mpQuit;
   document.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>mpCreate(b.dataset.mk));
@@ -1669,7 +1683,7 @@ async function mpCreate(mode){
   mpBusy('開房中…');
   try{let code,ex,k=0;do{code=String(R(1000,9999));ex=await fb('rooms/'+code);}while(ex&&ex.state!=='end'&&Date.now()-(+ex.t||0)<6e5&&k++<10);
     const pid=mpPid();
-    await fb('rooms/'+code,'PUT',{mode,g:mpG(),host:pid,state:'wait',qi:-1,t:Date.now(),score:0,streak:0,players:{[pid]:{name:uname(),g:mpG(),j:Date.now(),score:0,correct:0}}});
+    await fb('rooms/'+code,'PUT',{mode,g:mpG(),host:pid,state:'wait',qi:-1,t:Date.now(),score:0,streak:0,players:{[pid]:{name:uname(),g:mpG(),j:Date.now(),score:0,correct:0,skin:D.skin||'green'}}});
     mpListen(code,pid);}catch(e){console.error(e);mpBusy('開房失敗：'+e.message);}
 }
 async function mpJoin(code){
@@ -1680,65 +1694,250 @@ async function mpJoin(code){
     if(+r.g!==mpG())return mpBusy(`呢間係 P${r.g} 房，你係 P${mpG()}，只可以玩返自己年級嘅房`);
     const pid=mpPid();
     if(Object.keys(r.players||{}).length>=4&&!(r.players||{})[pid])return mpBusy('房間已滿（最多4人）');
-    await fb(`rooms/${code}/players/${encodeURIComponent(pid)}`,'PUT',{name:uname(),g:mpG(),j:Date.now(),score:0,correct:0});
+    await fb(`rooms/${code}/players/${encodeURIComponent(pid)}`,'PUT',{name:uname(),g:mpG(),j:Date.now(),score:0,correct:0,skin:D.skin||'green'});
     mpListen(code,pid);}catch(e){console.error(e);mpBusy('加入失敗：'+e.message);}
 }
 function mpListen(code,pid){
-  MP={code,pid,room:null,seen:{},pick:{},paid:false,scored:-1,nexted:-1};
-  try{MP.es=new EventSource(FB.replace(/\/+$/,'')+'/rooms/'+code+'.json');const re=()=>mpRefresh();MP.es.addEventListener('put',re);MP.es.addEventListener('patch',re);}catch(e){console.error(e);}
-  MP.tick=setInterval(mpTick,250);MP.poll=setInterval(mpRefresh,3000);
+  MP={code,pid,room:null,seen:{},pick:{},paid:false,scored:-1,nexted:-1,moves:{},off:0,roomRev:0,session:false,avs:{},remotes:[]};
+  try{MP.es=new EventSource(FB.replace(/\/+$/,'')+'/rooms/'+code+'.json');const on=ev=>mpOnSSE(ev);MP.es.addEventListener('put',on);MP.es.addEventListener('patch',on);}catch(e){console.error(e);}
+  MP.tick=setInterval(mpTick,250);MP.poll=setInterval(mpRefresh,1200);
+  mpSyncClock();mpRefresh();
+}
+function mpSplit(r){if(!r)return {room:null,mv:null};const mv=r.mv||null,room={...r};delete room.mv;delete room.clk;return {room,mv};}
+function mpMergeMoves(mv){if(!mv)return;MP.moves=MP.moves||{};Object.entries(mv).forEach(([id,v])=>{if(v)MP.moves[id]=v;else delete MP.moves[id];});}
+function mpApplyMove(path,data){const id=decodeURIComponent((path||'').split('/')[2]||'');if(!id||!MP)return;MP.moves=MP.moves||{};if(data==null)delete MP.moves[id];else MP.moves[id]=data;}
+function mpAcceptRoom(room,mv){if(!MP)return;if(mv)mpMergeMoves(mv);MP.room=room;if(!room)return mpGone();const sg=JSON.stringify(room);if(sg!==MP.sig){MP.sig=sg;mpRender();}}
+function mpOnSSE(ev){let msg;try{msg=JSON.parse(ev.data);}catch(e){return;}if(!msg||!MP)return;const path=msg.path||'/';
+  if(path.startsWith('/mv'))return mpApplyMove(path,msg.data);
+  if(path.startsWith('/clk'))return;
+  if(path!=='/')return mpRefresh();
+  MP.roomRev=(MP.roomRev||0)+1;
+  if(ev.type==='put'){if(msg.data==null)return mpGone();const s=mpSplit(msg.data);return mpAcceptRoom(s.room,s.mv);}
+  if(ev.type==='patch'&&msg.data)return mpMergePatch(msg.data);
   mpRefresh();
 }
+function mpMergePatch(data){if(!MP.room||!data)return mpRefresh();const room={...MP.room};Object.entries(data).forEach(([k,v])=>{if(k==='mv'||k==='clk')return;if(v==null)delete room[k];else room[k]=v;});mpAcceptRoom(room,null);}
 async function mpRefresh(){
-  if(!MP)return;if(mpR){MP.again=true;return;}mpR=true;
-  try{const r=await fb('rooms/'+MP.code);if(!MP)return;
-    if(!r){MP.room=null;return mpShow('<div class="card p-5 mt-10 text-center pop"><div class="text-3xl">🚪</div><div class="font-bold my-3">房主已經解散咗房間</div><button id="mpX" class="btn w-full bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button></div>'),$('mpX').onclick=mpQuit;}
-    MP.room=r;const sg=JSON.stringify(r);if(sg!==MP.sig){MP.sig=sg;mpRender();}}catch(e){console.error(e);}
+  if(!MP)return;if(mpR){MP.again=true;return;}mpR=true;const seen=MP.roomRev||0;
+  try{const raw=await fb('rooms/'+MP.code);if(!MP||(MP.roomRev||0)!==seen)return;
+    if(!raw)return mpGone();const s=mpSplit(raw);mpAcceptRoom(s.room,s.mv);}catch(e){console.error(e);}
   finally{mpR=false;if(MP&&MP.again){MP.again=false;mpRefresh();}}
+}
+async function mpSyncClock(){if(!MP)return;let best=null;
+  for(let i=0;i<2;i++){const t0=Date.now();let rec=null;try{rec=await fb('rooms/'+MP.code+'/clk','PUT',{t:{'.sv':'timestamp'}});}catch(e){console.error(e);}const t1=Date.now();const st=rec&&+rec.t;if(!st)continue;const rtt=t1-t0;if(!best||rtt<best.rtt)best={rtt,off:st-(t0+t1)/2};}
+  if(MP&&best){MP.off=best.off;MP.clockOk=true;}
+}
+const mpNow=()=>Date.now()+(MP&&MP.off||0);
+function mpMulberry32(a){a=a>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function mpTrack(seed,grade,qi){
+  qi=+qi||0;
+  const rnd=mpMulberry32((seed*1000003+(grade||1)*97+qi*7919)>>>0),dt=1/60,cap=SPCAP[grade]||18,tgt=Math.min(cap,10+Math.min(6,qi*.2));
+  const toSpawn=qi===0?3:2+Math.min(2,Math.floor(qi/6)),firstFar=qi===0&&grade<=2;
+  let t=0,speed=qi===0?4:Math.min(tgt,8),dist=0,spawnT=firstFar?2.4:qi===0?1.8:1.15,spawned=0,guard=0;
+  const speeds=[speed],dists=[0],spawns=[];
+  const done=()=>spawned>=toSpawn&&spawns.every(s=>s.z0+(dist-s.dist0)>8);
+  while(!done()&&t<36&&guard++<60*36){
+    const acc=speed<tgt?(t<1.2?34:12):10;
+    speed+=Math.sign(tgt-speed)*Math.min(Math.abs(tgt-speed),acc*dt);
+    dist+=speed*dt;t+=dt;speeds.push(speed);dists.push(dist);
+    if(spawned<toSpawn){spawnT-=dt;if(spawnT<=0){
+      const bird=spawned>=1&&rnd()<.45,pillar=!bird&&rnd()<.5;
+      const z0=spawned===0?(firstFar?-92:(qi===0?-78:-52)):-46;
+      spawns.push({bird,pillar,z0,dist0:dist,h:.95+rnd()*.25,id:spawned});spawned++;
+      spawnT=(spawned<2?1.7:Math.max(.95,1.35-qi*.02))+rnd()*.35;
+    }}
+  }
+  return {dt,speeds,dists,spawns,dur:t,grade,qi};
+}
+function mpTrackFor(r){const qi=+r.qi||0,key=(+r.seed||1)+':'+(+r.g||1)+':'+qi;if(!MP.track||MP.trackKey!==key){MP.trackKey=key;MP.track=mpTrack(+r.seed||1,+r.g||1,qi);}return MP.track;}
+function mpSample(track,elapsed){const n=track.dists.length-1,x=Math.max(0,Math.min(n,elapsed/track.dt)),i=Math.floor(x),j=Math.min(n,i+1),f=x-i;
+  return {dist:track.dists[i]*(1-f)+track.dists[j]*f,speed:track.speeds[i]*(1-f)+track.speeds[j]*f};}
+function mpLane(i,n){if(n<=1)return 0;const span=n===2?.84:n===3?1.1:1.44;return -span/2+span*i/(n-1);}
+function mpSkinHex(id){const s=SKINS.find(x=>x.id===id);return s&&s.c||0x7d8b6a;}
+function mpNameTag(t,mine){const c=document.createElement('canvas');c.width=512;c.height=80;const x=c.getContext('2d');
+  x.fillStyle=mine?'rgba(180,120,30,.94)':'rgba(59,70,50,.9)';x.beginPath();if(x.roundRect)x.roundRect(6,12,500,56,28);else x.rect(6,12,500,56);x.fill();
+  x.fillStyle='#fff';x.font='bold 36px "Noto Sans HK",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,42);
+  const tex=new THREE.CanvasTexture(c),s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,depthTest:false,fog:false}));s.scale.set(1.7,.28,1);s.position.y=2.35;return s;}
+function mpDisposeTag(s){if(!s)return;const m=s.material;if(m){if(m.map)m.map.dispose();m.dispose();}}
+function mpRetag(P,name,mine,lives){if(P.tag){P.root.remove(P.tag);mpDisposeTag(P.tag);}const raw=mine?'你':String(shortWho(name)||'同學').replace(/^P\d\s*/,'').slice(0,8);
+  P.tag=mpNameTag((raw||'同學')+' '+(lives<=0?'👻':'❤'+lives),mine);P.root.add(P.tag);}
+function mpTake(root){const P={legs:[],arms:[],eyes:[]};
+  root.traverse(o=>{const part=o.userData&&o.userData.part;if(part==='torso')P.torso=o;else if(part==='head')P.head=o;else if(part==='jaw')P.jaw=o;else if(part==='arm')P.arms.push(o);else if(part==='eye')P.eyes.push(o);else if(part==='leg')P.legs.push(o);else if(part==='body')P.body=o;});
+  P.legs=P.legs.map(g=>{const k=g.children.find(c=>c.userData&&c.userData.part==='knee');const f=k&&k.children.find(c=>c.userData&&c.userData.part==='foot');return {g,k,f};}).filter(L=>L.k&&L.f);
+  P.arms.sort((a,b)=>a.position.x-b.position.x);P.eyes.sort((a,b)=>a.position.x-b.position.x);P.legs.sort((a,b)=>a.g.position.x-b.g.position.x);return P;}
+function mpMakeRemote(){const root=new THREE.Group(),rigC=MP_TEMPLATE.clone(true);root.add(rigC);const mat=dm.clone();
+  rigC.traverse(o=>{o.frustumCulled=false;if(o.isMesh&&o.material===dm)o.material=mat;if(o.isMesh&&o.geometry===bodyGeo){o.geometry=BODY_GEO_REST.clone();o.geometry.boundingSphere=BODY_GEO_REST.boundingSphere;const pos=o.geometry.attributes.position;if(pos&&pos.setUsage)pos.setUsage(THREE.DynamicDrawUsage);}});
+  const P=mpTake(root);P.root=root;P.rig=rigC;P.mat=mat;P.bodyPoints=P.body&&P.body.geometry.attributes.position;P.bodyRest=bodyRest;P.local=false;P.air=0;P.dk=0;P.y=0;P.vy=0;root.frustumCulled=false;
+  if(!P.legs||P.legs.length<2||!P.bodyPoints||!P.torso||!P.head)console.error('連機角色組裝失敗',{legs:P.legs&&P.legs.length,body:!!P.bodyPoints,torso:!!P.torso,head:!!P.head});
+  scene.add(root);return P;}
+function mpDisposeRemote(P){if(!P||P.local||!P.root)return;scene.remove(P.root);if(P.tag)mpDisposeTag(P.tag);if(P.mat)P.mat.dispose();if(P.body&&P.body.geometry&&P.body.geometry!==bodyGeo&&P.body.geometry!==BODY_GEO_REST)P.body.geometry.dispose();}
+function mpBindLeave(){const b=$('bPause');if(!b)return;b.textContent='↩';b.setAttribute('aria-label','離開房間');b.onclick=mpAskQuit;}
+function mpUnbindLeave(){const b=$('bPause');if(!b)return;b.textContent='⏸';b.setAttribute('aria-label','暫停');b.onclick=pauseGame;}
+function mpAskQuit(){if(!MP||!MP.room)return mpQuit();const host=MP.room.host===MP.pid&&MP.room.state!=='end';if(confirm(host?'離開房間？你係房主，離開會解散成間房。':'離開房間？'))mpQuit();}
+function mpEnsureSession(){if(!MP)return;
+  if(!MP.session){MP.session=true;MP.avs={};MP.remotes=[];MP.moves=MP.moves||{};MP.body={y:0,vy:0,duck:0,lives:3,inv:0,jbuf:0};MP.ph=0;MP.built=null;MP.atSafe=false;MP.hudLabel=null;
+    ['home','over','pause','login','qbox'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
+    $('hud').classList.remove('hidden');setScene('desert');rig.visible=true;board.visible=false;if(typeof beast!=='undefined'&&beast)beast.visible=false;dino.visible=true;mpBindLeave();last=performance.now();}
+  const run=!!(MP.room&&MP.room.state==='play'&&MP.room.phase!=='quiz'&&!MP.room.q);
+  MP.running=run;$('hud').classList.remove('hidden');$('ctrl').classList.toggle('hidden',!run);if(run)showCtrl(false);
+}
+function mpShutdownVisual(){if(!MP||!MP.session)return;MP.session=false;MP.running=false;clearObs();(MP.remotes||[]).forEach(mpDisposeRemote);MP.remotes=[];MP.avs={};
+  if(RIG.tag){try{dino.remove(RIG.tag);}catch(e){}mpDisposeTag(RIG.tag);RIG.tag=null;RIG.sig=null;}
+  dino.position.set(0,0,0);dino.scale.set(1,1,1);dino.visible=true;rig.scale.set(1,1,1);rig.rotation.set(0,0,0);
+  speedMat.opacity=0;if(blurEl){blurEl.style.opacity='0';blurO='0';}
+  const coin=$('hudCoin');if(coin)coin.innerHTML='🪙 <span id="gcoin">0</span>';
+  const who=$('mpWho');if(who){who.classList.add('hidden');who.textContent='';}
+  ['hud','ctrl','qbox','pause'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
+  mpUnbindLeave();$('mp').classList.remove('mp-live');$('mp').classList.add('ov');try{applyLook();}catch(e){console.error(e);}
+}
+function mpGone(){if(MP&&MP.gone)return;if(MP)MP.gone=true;mpShutdownVisual();if(MP)MP.room=null;mpChrome(false);
+  mpShow('<div class="card p-5 mt-10 text-center pop"><div class="text-3xl">🚪</div><div class="font-bold my-3">房主已經解散咗房間</div><button id="mpX" class="btn w-full bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button></div>');
+  if($('mpX'))$('mpX').onclick=mpQuit;}
+function mpChrome(live){$('mp').classList.toggle('mp-live',!!live);$('mp').classList.toggle('ov',!live);}
+function mpHud(){const r=MP&&MP.room;if(!r||!$('lives'))return;const b=MP.body||{lives:3};
+  $('lives').textContent=b.lives>0?'❤️'.repeat(Math.min(3,b.lives))+'🤍'.repeat(Math.max(0,3-b.lives)):'👻';
+  const me=(r.players||{})[MP.pid]||{};$('score').textContent=r.mode==='battle'?(+me.score||0):(+r.score||0);
+  const label=(+r.qi+1)+'/20';
+  if(MP.hudLabel!==label){MP.hudLabel=label;const coin=$('hudCoin');if(coin)coin.innerHTML='🏁 <span id="gcoin">'+label+'</span>';}
+  if($('streak'))$('streak').textContent=r.phase==='quiz'?(r.mode==='coop'?'🤝 呢題輪流答・全隊計分':'⚔️ 呢題一齊作答・快又啱更高分'):(MP.atSafe?'🏁 安全區！等呢題出現':'⬆ 跳　⬇ 踎　去到安全區就答第 '+(+r.qi+1)+' 題');
+  const who=$('mpWho');if(who){who.classList.remove('hidden');who.textContent=mpPl(r).map(([id,p])=>{const nm=id===MP.pid?'你':String(shortWho(p.name)||'').replace(/^P\d\s*/,'');const lv=id===MP.pid?(MP.body?MP.body.lives:3):(MP.moves&&MP.moves[id]?+MP.moves[id].L:3);return nm+' '+(lv<=0?'👻':'❤'+lv);}).join('　');}
+}
+function mpSyncAvatars(){const ps=mpPl(MP.room),keep={};
+  ps.forEach(([id,p],i)=>{keep[id]=1;let P=MP.avs[id];
+    if(!P){P=id===MP.pid?RIG:mpMakeRemote();P.id=id;P.local=id===MP.pid;P.air=P.air||0;P.dk=P.dk||0;if(!P.root)P.root=dino;if(!P.rig)P.rig=rig;MP.avs[id]=P;if(!P.local)MP.remotes.push(P);}
+    P.lane=mpLane(i,ps.length);
+    const lives=P.local?(MP.body?MP.body.lives:3):(MP.moves&&MP.moves[id]?+MP.moves[id].L:3);
+    const sig=(p.name||'')+'|'+lives+'|'+(P.local?1:0)+'|'+(p.skin||'');
+    if(P.sig!==sig){P.sig=sig;mpRetag(P,p.name,P.local,lives);if(!P.local&&P.mat)P.mat.color.setHex(mpSkinHex(p.skin));}
+  });
+  Object.keys(MP.avs).forEach(id=>{if(keep[id])return;const P=MP.avs[id];if(P&&!P.local){mpDisposeRemote(P);MP.remotes=MP.remotes.filter(x=>x!==P);}delete MP.avs[id];});
+}
+function mpPredict(P,dt){const mv=MP.moves&&MP.moves[P.id];if(!mv){P.y=P.y||0;return;}
+  if(mv!==P.mvRef){P.mvRef=mv;const py=+mv.y||0;if(Math.abs(py-(P.y||0))>.6)P.y=py;else P.y=(P.y||0)+(py-(P.y||0))*.7;P.vy=+mv.v||0;P.duckT=+mv.d||0;P.lives=+mv.L||0;}
+  if((P.y||0)>0||(P.vy||0)!==0){P.vy-=((P.vy||0)>0?30:44)*dt;P.y=Math.max(0,(P.y||0)+(P.vy||0)*dt);if(P.y===0)P.vy=0;}
+  P.duckT=Math.max(0,(P.duckT||0)-dt);
+}
+function mpPoseAll(dt,speed,brake){MP.ph=(MP.ph||0)+dt*Math.max(0,speed)*TAU/STEP;if(MP.ph>=TAU)MP.ph%=TAU;
+  mpPl(MP.room).forEach(([id])=>{const P=MP.avs[id];if(!P||!P.legs||P.legs.length<2||!P.bodyPoints)return;
+    let y,duckOn;
+    if(P.local){const b=MP.body||{y:0,duck:0};y=b.y||0;duckOn=b.duck>0;P.rig.visible=b.inv>0?Math.floor(performance.now()/70)%2===0:true;}
+    else{mpPredict(P,dt);y=P.y||0;duckOn=(P.duckT||0)>0;P.rig.visible=(P.lives||3)<=0?Math.floor(performance.now()/140)%2===0:true;}
+    P.air+=(((y>0.05)?1:0)-(P.air||0))*Math.min(1,dt*20);
+    P.dk+=(((duckOn)?1:0)-(P.dk||0))*Math.min(1,dt*24);
+    const stride=smooth(clamp(speed/8,0,1));
+    const pelvis=(.019-.033*Math.cos(2*MP.ph-.32))*stride*(1-(P.air||0))-.21*(P.dk||0);
+    animDino(MP.ph,speed,P.air||0,pelvis,P.dk||0,brake,P);
+    P.rig.scale.set(1,1-.21*(P.dk||0),1);P.root.position.x=P.lane||0;P.root.position.y=y;if(P.local)P.root.scale.set(1,1,1);
+  });
+}
+function mpCam(dt,speed,y){const n=Math.max(1,mpPl(MP.room).length),pull=1+Math.max(0,n-2)*.08,tz=6.5*pull+Math.min(1,speed/26)*.45,sh=PS.shake||0;PS.shake=Math.max(0,sh-dt);
+  cam.position.x+=(0-cam.position.x)*Math.min(1,dt*4)+(Math.random()-.5)*sh*.1;
+  cam.position.y+=(3.2+(y||0)*.25-cam.position.y)*Math.min(1,dt*6);
+  cam.position.z+=(tz-cam.position.z)*Math.min(1,dt*4);
+  const fov=58+Math.max(0,speed-9)*.35;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix();}
+  cam.lookAt(0,1.05,-12);wind(speed);
+}
+function mpJump(){const b=MP&&MP.body;if(!b||!MP.running)return;if(b.y<=0.001){b.vy=10.5;b.y=.001;b.duck=0;sfx('jump');mpSendPose(true);}else if(b.vy<0&&b.y<.9)b.jbuf=.15;}
+function mpDuck(){const b=MP&&MP.body;if(!b||!MP.running)return;b.duck=.7;b.jbuf=0;if(b.y>0)b.vy=-18;mpSendPose(true);}
+function mpStepBody(dt){const b=MP.body;if(!b)return;const was=b.y>0;b.vy-=(b.vy>0?30:44)*dt;b.y=Math.max(0,b.y+b.vy*dt);
+  if(b.y===0){if(was){land(Math.min(1,-b.vy/16));if(b.jbuf>0){b.jbuf=0;b.vy=0;b.y=0;mpJump();}}if(b.y===0)b.vy=Math.max(0,b.vy);}
+  b.jbuf=Math.max(0,(b.jbuf||0)-dt);b.duck=Math.max(0,b.duck-dt);b.inv=Math.max(0,(b.inv||0)-dt);
+}
+function mpSendPose(force){if(!MP||!MP.body||!MP.code)return;if(!MP.running&&!force)return;const b=MP.body,now=performance.now();
+  if(MP.poseBusy){if(force)MP.poseDirty=true;return;}
+  const y=+b.y.toFixed(2),v=+b.vy.toFixed(2),d=+Math.min(.7,Math.max(0,b.duck)).toFixed(2),L=b.lives|0;
+  if(!force&&now-(MP.poseAt||0)<120)return;
+  if(!force&&MP.poseY===y&&MP.poseV===v&&MP.poseD===d&&MP.poseL===L)return;
+  MP.poseAt=now;MP.poseY=y;MP.poseV=v;MP.poseD=d;MP.poseL=L;MP.poseBusy=true;MP.poseDirty=false;
+  const path='rooms/'+MP.code+'/mv/'+encodeURIComponent(MP.pid);
+  fb(path,'PUT',{y,v,d,L}).catch(e=>console.error(e)).finally(()=>{if(!MP)return;MP.poseBusy=false;if(MP.poseDirty)mpSendPose(true);});
+}
+function mpBuildCourse(track){clearObs();MP.obs=[];track.spawns.forEach(s=>{const o=s.bird?birdMesh():s.pillar?pillarMesh(true,s.h):cactusMesh(.95);o.userData.bird=!!s.bird;o.position.x=0;o.position.z=s.z0;scene.add(o);obstacles.push(o);MP.obs.push({o,s});});MP.built=MP.room&&MP.room.runAt;}
+function mpHits(){const b=MP.body;if(!b||b.lives<=0||b.inv>0)return;
+  for(const it of MP.obs||[]){const o=it.o;if(o.userData.done)continue;if(Math.abs(o.position.z)<.7){const hit=o.userData.bird?b.duck<=0:b.y<1.3;
+    if(hit){o.userData.done=1;b.lives--;b.inv=1.3;PS.shake=.4;sfx('hit');flash(b.lives>0?'💥 撞到喇！':'👻 生命用完，變咗幽靈，仍然可以一齊去安全區答題','#dc2626');mpSendPose(true);mpHud();return;}}}
+}
+function mpRunFrame(dt){const r=MP.room,track=mpTrackFor(r);if(!track||!(+r.runAt))return;
+  if(MP.built!==r.runAt){mpBuildCourse(track);MP.dist=0;MP.atSafe=false;MP.prevElapsed=0;if(MP.body){MP.body.y=0;MP.body.vy=0;MP.body.duck=0;MP.body.inv=0;MP.body.jbuf=0;}mpSendPose(true);}
+  const elapsed=Math.max(0,(mpNow()-+r.runAt)/1000),gap=elapsed-(MP.prevElapsed||0);MP.prevElapsed=elapsed;const skipHit=gap>.45,atEnd=elapsed>=track.dur-.02;
+  if(atEnd&&!MP.atSafe){MP.atSafe=true;flash('🏁 安全區！準備答題','#16a34a');clearObs();MP.obs=[];}
+  const sample=mpSample(track,Math.min(elapsed,track.dur));
+  if(!atEnd){const dDist=Math.max(0,sample.dist-(MP.dist||0));MP.dist=sample.dist;if(dDist>0&&dDist<4)worldMove(dDist/Math.max(dt,1/120),dt);
+    (MP.obs||[]).forEach(({o,s})=>{o.position.z=s.z0+(sample.dist-s.dist0);
+      if(o.userData.bird){const w=o.userData.w,ow=o.userData.o,ph=elapsed*9+s.id,a=Math.sin(ph)*.6,b=Math.sin(ph-.9)*.55;if(w&&ow){w[0].rotation.z=a;w[1].rotation.z=-a;ow[0].rotation.z=b;ow[1].rotation.z=b;}o.position.y=1.95-Math.sin(ph)*.08;o.rotation.z=Math.sin(elapsed*2+s.id)*.08;}});
+    mpStepBody(dt);if(!skipHit)mpHits();mpSendPose(false);
+  }else{mpStepBody(dt);mpSendPose(false);}
+  mpSyncAvatars();mpPoseAll(dt,atEnd?0:sample.speed,atEnd?.55:0);mpCam(dt,atEnd?0:sample.speed,MP.body?MP.body.y:0);
+  if((MP.hudT||0)<performance.now()){MP.hudT=performance.now()+250;mpHud();}
+}
+function mpIdleFrame(dt){if(MP.obs&&MP.obs.length){clearObs();MP.obs=[];}if(MP.body){MP.body.y+=(0-MP.body.y)*Math.min(1,dt*8);MP.body.vy=0;MP.body.duck=0;}
+  mpSyncAvatars();mpPoseAll(dt,0,.45);mpCam(dt,0,0);
+  if((MP.hudT||0)<performance.now()){MP.hudT=performance.now()+400;mpHud();}
+}
+function mpFrame(dt){if(!MP||!MP.session||!MP.room||MP.room.state!=='play')return;const r=MP.room;if(r.phase!=='quiz'&&!r.q&&+r.runAt)mpRunFrame(dt);else mpIdleFrame(dt);}
+function mpRunAuthority(){const r=MP.room;if(!r||r.phase==='quiz'||r.q||!(+r.runAt))return;const track=mpTrackFor(r),elapsed=(mpNow()-+r.runAt)/1000;
+  const host=r.host===MP.pid,ps=mpPl(r),bk=(ps.find(([id])=>id!==r.host)||[])[0]===MP.pid;
+  if(host&&mpNow()-(MP.bump||0)>20000){MP.bump=mpNow();fb('rooms/'+MP.code,'PATCH',{t:Date.now()}).catch(e=>console.error(e));}
+  if(elapsed<track.dur)return;if(MP.opened===r.qi&&MP.opening)return;if(host||(bk&&elapsed>track.dur+4))mpOpenQuiz();
+}
+async function mpOpenQuiz(){const r=MP&&MP.room;if(!MP||!r||r.phase==='quiz'||r.q)return;if(MP.opening)return;MP.opening=true;MP.opened=+r.qi||0;
+  try{const fresh=await fb('rooms/'+MP.code);if(!MP||!fresh||fresh.state!=='play'||fresh.phase==='quiz'||fresh.q)return;
+    const ps=mpPl(fresh),q=mpMakeQ(+fresh.g,+fresh.qi||0);q.who=fresh.who||(ps[0]&&ps[0][0]);
+    await fb('rooms/'+MP.code,'PATCH',{phase:'quiz',qi:+fresh.qi||0,q,t:Date.now()});
+  }catch(e){console.error(e);if(MP)MP.opened=-1;}finally{if(MP)MP.opening=false;}
 }
 function mpMakeQ(g,qi){const t=P(openTopics(g)),lv=mpLv(qi);let q;for(let k=0;k<5;k++){q=t.f(lv);if(q&&q.w&&q.w.length===2)break;}
   return {q:q.q,a:q.a,opts:shuf([q.a,...q.w]),lv,wr:!!q.wr,topic:t.n,time:(q.wr?WTIME:TIME[lv])+15,at:Date.now(),done:false};}
 function mpLeft(r){const q=r&&r.q;if(!q)return 0;const start=+q.at||(MP&&MP.seen&&MP.seen[r.qi])||+r.t||Date.now();return q.time-(Date.now()-start)/1000;}
 function mpRender(){
-  const r=MP.room,ps=mpPl(r),me=MP.pid,host=r.host===me;
+  const r=MP.room;if(!r)return;
+  if(r.state==='play'&&r.phase!=='quiz'&&!r.q){$('mp').classList.add('hidden');mpChrome(false);mpEnsureSession();mpHud();return;}
+  const ps=mpPl(r),me=MP.pid,host=r.host===me;
   const exit=r.state==='end'?'':`<button id="mpX" class="btn shrink-0 ${r.state==='play'?'text-xs font-bold text-gray-400 px-1 py-1':'text-sm bg-gray-200 font-bold rounded-full px-3 py-1'}">離開</button>`;
   let h=`<div class="card p-5 mt-4"><div class="flex justify-between items-center gap-2 mb-3 pb-3 border-b border-[#efe7d8]"><div class="min-w-0"><div class="text-xs text-gray-500">${MPN[r.mode]||''}・P${+r.g}</div><div class="text-2xl font-black tracking-widest">房號 ${MP.code}</div></div>${exit}</div>`;
   const list=ps.map(([id,p])=>`<div class="flex justify-between gap-2 border-b py-1 ${id===me?'font-bold':''}"><span class="min-w-0">${id===r.host?'👑 ':''}${esc(shortWho(p.name))}${id===me?'（你）':''}</span><span class="shrink-0">${r.mode==='battle'?(+p.score||0)+' 分':'答啱 '+(+p.correct||0)}</span></div>`).join('');
   if(r.state==='wait'){
+    mpShutdownVisual();
     const ready=ps.length>=2||!!(U&&U.test);
-    const startLabel=ready?'▶ 開始遊戲':'▶ 開始（最少2人）';
+    const startLabel=ready?'▶ 一齊起跑':'▶ 開始（最少2人）';
     const hint=ps.length>=4?'':ps.length>=2?`<div class="text-[11px] text-center text-gray-400 mt-1">仲可以加入，最多 4 人。房號 <b>${MP.code}</b></div>`:`<div class="text-xs text-center text-gray-500 mt-1">叫同學輸入房號 <b>${MP.code}</b> 加入</div>`;
-    h+=`<div class="font-bold mt-2">隊員（${ps.length}/4）</div>${list}`+(host?`<button id="mpGo" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-2xl py-3" ${ready?'':'disabled style="opacity:.4"'}>${startLabel}</button>${hint}`:'<div class="text-center text-gray-500 mt-3">等房主開始…</div>');
+    h+=`<div class="font-bold mt-2">隊員（${ps.length}/4）</div>${list}<div class="text-xs text-center text-emerald-800 font-bold mt-2">每題大家都一齊跑去安全區，答完再跑下一題，總共 20 題</div>`+(host?`<button id="mpGo" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-2xl py-3" ${ready?'':'disabled style="opacity:.4"'}>${startLabel}</button>${hint}`:'<div class="text-center text-gray-500 mt-3">等房主開始…</div>');
+    mpChrome(false);
   }else if(r.state==='play'&&r.q){
+    mpEnsureSession();if(MP.body){MP.body.y=0;MP.body.vy=0;MP.body.duck=0;}MP.running=false;$('ctrl').classList.add('hidden');mpHud();
     const q=r.q,qi=r.qi;if(MP.seen[qi]==null)MP.seen[qi]=Date.now();
     const turn=r.mode==='coop'?mpTurn(r,ps):null,ans=(r.ans||{})[qi]||{},mine=r.mode==='battle'||(turn&&turn[0]===me),myA=r.mode==='coop'&&turn?ans[turn[0]]:ans[me],done=q.done;
     const left=mpLeft(r),pct=done?0:Math.max(0,Math.min(1,left/(+q.time||1))),sec=done?0:Math.max(0,Math.ceil(left));
     const barC=pct>.5?'bg-emerald-500':pct>.25?'bg-amber-500':'bg-red-500',secC=sec<=5?'text-red-600':sec<=10?'text-amber-700':'text-emerald-700';
-    h+=`<div class="flex justify-between text-sm font-bold"><span>第 ${qi+1}/20 題</span><span>${r.mode==='coop'?'⭐ 全隊 '+(+r.score||0)+' 分':''}</span></div>
+    h+=`<div class="text-center text-xs font-bold text-emerald-700">${qi>=19?'🏁 安全區・最後一題':'🏁 安全區・答完呢題再一齊跑'}</div><div class="flex justify-between text-sm font-bold"><span>第 ${qi+1}/20 題</span><span>${r.mode==='coop'?'⭐ 全隊 '+(+r.score||0)+' 分':''}</span></div>
     <div class="text-xs text-white bg-[#3b4632] rounded-full px-3 py-1 inline-block mt-1 max-w-full truncate">${esc(q.topic)}｜${TN[q.lv]||''}${q.wr?'・筆算':''}</div>
     <div class="text-3xl font-extrabold text-center py-3">${html(esc(qLine(q.q)))}</div>
     <div class="flex items-center gap-2"><div class="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden"><div id="mpBar" class="h-full ${barC}" style="width:${(pct*100).toFixed(1)}%"></div></div><div id="mpSec" class="min-w-[3.2rem] text-right text-lg font-black tabular-nums ${secC}">${sec}秒</div></div><div id="mpWait" class="text-center text-xs text-amber-700 min-h-[16px] mt-1"></div>
     <div class="text-center text-sm my-2 font-bold ${mine?'text-emerald-700':'text-gray-500'}">${done?(myA&&myA.pick===q.a?'✅ 答啱！':'正確答案已經標咗綠色'):r.mode==='coop'?(mine?'輪到你答！':'輪到 '+esc(shortWho(turn[1].name))+' 答，可以口頭幫手'):(ans[me]?'已作答，等其他同學…':'快啲揀答案！')}</div>
     <div class="grid grid-cols-3 gap-2">${(q.opts||[]).map(o=>{let c='bg-white border-[#c9a46a]';if(done&&o===q.a)c='bg-emerald-400 border-emerald-600';else if(myA&&myA.pick===o)c=done?'bg-red-400 border-red-600':'bg-sky-200 border-sky-400';return `<button data-op="${esc(o)}" class="btn ${c} text-xl font-extrabold rounded-2xl py-4 shadow border-b-[6px]" ${(!mine||ans[me]||done)?'disabled':''}>${html(esc(o))}</button>`;}).join('')}</div>
     <div class="mt-3 text-sm">${list}</div>`;
+    mpChrome(true);
   }else if(r.state==='end'){
+    mpShutdownVisual();mpChrome(false);
     const ps2=[...ps].sort((a,b)=>r.mode==='battle'?(+b[1].score||0)-(+a[1].score||0):(+b[1].correct||0)-(+a[1].correct||0));
     h+=`<div class="text-center text-4xl mt-2">🏁</div>`+(r.mode==='coop'?`<div class="text-center text-2xl font-black">全隊 ${+r.score||0} 分</div><div class="text-xs text-center text-gray-500">已計完成20題＋10分${ps.every(([,p])=>(+p.correct||0)>0)?'、全員都答啱過＋5分':''}</div>`:'<div class="text-center text-2xl font-black">對戰結果</div>')+
     `<div class="mt-2">${ps2.map(([id,p],i)=>`<div class="flex justify-between gap-2 border-b py-2 ${id===me?'font-bold':''}"><span class="min-w-0">${r.mode==='battle'?(['🥇','🥈','🥉'][i]||i+1)+' ':''}${esc(shortWho(p.name))}</span><span class="shrink-0">答啱 ${+p.correct||0}${r.mode==='battle'?'・'+(+p.score||0)+' 分':''}</span></div>`).join('')}</div>
     <div class="text-center text-amber-700 font-bold mt-2">${MP.coinMsg||''}</div><div class="text-sm mt-3">${MP.tb||''}</div><button id="mpBack" class="btn w-full mt-3 bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button>`;
   }
   mpShow(h+'</div>');
-  if($('mpX'))$('mpX').onclick=mpQuit;if($('mpBack'))$('mpBack').onclick=mpQuit;if($('mpGo'))$('mpGo').onclick=mpStart;
+  if($('mpX'))$('mpX').onclick=r.state==='play'?mpAskQuit:mpQuit;if($('mpBack'))$('mpBack').onclick=mpQuit;if($('mpGo'))$('mpGo').onclick=mpStart;
   document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>mpAnswer(b.dataset.op));
   if(r.state==='end')mpFinish();
 }
-async function mpStart(){const r=MP.room;MP.scored=-1;MP.nexted=-1;
+async function mpStart(){const r=MP.room;MP.scored=-1;MP.nexted=-1;MP.opened=-1;
   const bad=mpPl(r).filter(([,p])=>p.g!=null&&+p.g!==+r.g);if(bad.length){alert('有同學唔係 P'+r.g+'，唔可以開始：'+bad.map(([,p])=>shortWho(p.name)).join('、'));return;}
-  const ps0=mpPl(r);try{await fb('rooms/'+MP.code,'PATCH',{state:'play',qi:0,q:{...mpMakeQ(+r.g,0),who:ps0[0][0]},order:ps0.map(x=>x[0]),score:0,streak:0,ans:null,st:Date.now(),t:Date.now()});}catch(e){console.error(e);}}
-async function mpAnswer(o){const r=MP&&MP.room;if(!r||r.state!=='play')return;const qi=r.qi;if(MP.pick[qi])return;MP.pick[qi]=o;
+  const ps0=mpPl(r);try{await fb('rooms/'+MP.code,'PATCH',{state:'play',phase:'run',qi:0,seed:1+Math.floor(Math.random()*1e9),runAt:{'.sv':'timestamp'},who:ps0[0][0],q:null,order:ps0.map(x=>x[0]),score:0,streak:0,ans:null,st:Date.now(),t:Date.now()});}catch(e){console.error(e);}}
+async function mpAnswer(o){const r=MP&&MP.room;if(!r||r.state!=='play'||r.phase==='run'||!r.q)return;const qi=r.qi;if(MP.pick[qi])return;MP.pick[qi]=o;
   try{await fb(`rooms/${MP.code}/ans/${qi}/${encodeURIComponent(MP.pid)}`,'PUT',{pick:o,ms:Date.now()-MP.seen[qi]});}catch(e){console.error(e);MP.pick[qi]=null;}}
 function mpTick(){
-  if(!MP||!MP.room)return;const r=MP.room;if(r.state!=='play'||!r.q)return;
+  if(!MP||!MP.room)return;const r=MP.room;if(r.state!=='play')return;
+  if(r.phase!=='quiz'&&!r.q)return mpRunAuthority();
+  if(!r.q)return;
   const q=r.q,left=mpLeft(r),b=$('mpBar'),secEl=$('mpSec');
   const p=q.done?0:Math.max(0,left/(+q.time||1)),sec=q.done?0:Math.max(0,Math.ceil(left));
   if(b){b.style.width=(Math.max(0,Math.min(1,p))*100).toFixed(1)+'%';b.className='h-full '+(p>.5?'bg-emerald-500':p>.25?'bg-amber-500':'bg-red-500');}
@@ -1761,7 +1960,7 @@ async function mpNext(){
   if(qi>=20){const ps=mpPl(r),up={state:'end',t:Date.now()};
     if(r.mode==='coop'){let sc=(+r.score||0)+10;if(ps.every(([,p])=>(+p.correct||0)>0))sc+=5;up.score=sc;}
     try{await fb('rooms/'+MP.code,'PATCH',up);if(r.mode==='coop'&&!U.test)fb('teamBoard','POST',{g:+r.g,score:up.score,names:ps.map(([,p])=>p.name).join('、'),dur:Math.round((Date.now()-(+r.st||Date.now()))/1000),t:Date.now()}).catch(e=>console.error(e));}catch(e){console.error(e);MP.nexted=-1;}return;}
-  try{await fb('rooms/'+MP.code,'PATCH',{qi,q:{...mpMakeQ(+r.g,qi),who:mpNextWho(r,mpPl(r))},t:Date.now()});}catch(e){console.error(e);MP.nexted=-1;}
+  MP.opened=-1;try{await fb('rooms/'+MP.code,'PATCH',{qi,phase:'run',who:mpNextWho(r,mpPl(r)),q:null,runAt:{'.sv':'timestamp'},t:Date.now()});}catch(e){console.error(e);MP.nexted=-1;}
 }
 async function mpFinish(){
   if(!MP||MP.paid)return;MP.paid=true;const r=MP.room,p=(r.players||{})[MP.pid]||{},c=(+p.correct||0)*2;
@@ -1781,16 +1980,19 @@ async function mpSweepEnd(code){
   if(!Object.keys(left.players||{}).length)await fb('rooms/'+code,'DELETE');
 }
 async function mpQuit(){
-  const m=MP;MP=null;$('mp').classList.add('hidden');$('mp').innerHTML='';if(!m){if(U)renderHome();return;}
+  const m=MP;mpShutdownVisual();MP=null;$('mp').classList.add('hidden');$('mp').innerHTML='';$('mp').classList.remove('mp-live');$('mp').classList.add('ov');
+  $('home').classList.remove('hidden');
+  if(!m){if(U)renderHome();return;}
   clearInterval(m.tick);clearInterval(m.poll);if(m.es)m.es.close();
   try{
     if(m.room&&m.room.state==='end'){
       await fb(`rooms/${m.code}/players/${encodeURIComponent(m.pid)}`,'DELETE');
+      await fb(`rooms/${m.code}/mv/${encodeURIComponent(m.pid)}`,'DELETE').catch(e=>console.error(e));
       await mpSweepEnd(m.code);
       setTimeout(()=>mpSweepEnd(m.code).catch(e=>console.error(e)),900);
     }else if(m.room){
       if(m.room.host===m.pid)await fb('rooms/'+m.code,'DELETE');
-      else await fb(`rooms/${m.code}/players/${encodeURIComponent(m.pid)}`,'DELETE');
+      else{await fb(`rooms/${m.code}/players/${encodeURIComponent(m.pid)}`,'DELETE');await fb(`rooms/${m.code}/mv/${encodeURIComponent(m.pid)}`,'DELETE').catch(e=>console.error(e));}
     }
   }catch(e){console.error(e);}
   if(U)renderHome();
