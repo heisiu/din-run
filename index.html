@@ -444,7 +444,7 @@ const shortWho=s=>String(s==null?'':s).replace(/P?(\d)\s*([信望愛])\s*班\s*(
 const save=now=>{if(U&&!U.guest){D.ut=Date.now();window.sayoStorage.setItem(ukey(),JSON.stringify(D)).catch(e=>console.error(e));fbSaveSoon(now);}};
 const FB_DEFAULT='https://din-run-default-rtdb.asia-southeast1.firebasedatabase.app';let FB=FB_DEFAULT;
 const esc=s=>{const d=document.createElement('div');d.textContent=String(s==null?'':s);return d.innerHTML;};
-const fk=o=>Array.isArray(o)?o.map(fk):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k.replace(/[.#$\[\]\/]/g,'．'),fk(v)])):o;
+const fk=o=>Array.isArray(o)?o.map(fk):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k==='.sv'?k:k.replace(/[.#$\[\]\/]/g,'．'),fk(v)])):o;
 async function fb(path,method='GET',body,q){if(!FB)return null;if(body&&typeof body==='object'&&!Array.isArray(body))body=Object.fromEntries(Object.entries(body).map(([k,v])=>[k,fk(v)]));const r=await fetch(FB.replace(/\/+$/,'')+'/'+path+'.json'+(q?'?'+q:''),{method,headers:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
 const sync=t=>{const s=$('sync');if(s)s.textContent=t;};
 let CLOUD=true;const fbT={};
