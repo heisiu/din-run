@@ -1667,7 +1667,7 @@ function mpMenu(m=''){
   <div id="mpMsg" class="mt-3 mb-3">${m?`<div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-extrabold text-base leading-relaxed px-3 py-3">${esc(m)}</div>`:''}</div>
   <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold rounded-xl px-3 py-2">🔒 你係 P${mpG()}，連機只會出 P${mpG()} 題目</div>
   <ul class="text-xs text-[#5b6650] mt-3 space-y-1 leading-relaxed">
-   <li>🏃 20 題，每題之前大家都一齊跑。幾多人就幾多條路，各跑各的，去到安全區先答嗰一題</li>
+   <li>🏃 20 題，每題之前大家都一齊跑。幾多人就幾多條路；每條路嘅障礙同出現時間都唔同，去到安全區先答嗰一題</li>
    <li>🤝 合作：輪流答，每人一題，全隊一個分數</li>
    <li>⚔️ 對戰：同一題一齊答，又快又啱分數更高</li>
    <li>📝 每局 20 題，全房題目一樣：第1–6題熱身關、第7–14題標準關、第15–20題大師關</li>
@@ -1731,27 +1731,33 @@ async function mpSyncClock(){if(!MP)return;let best=null;
 }
 const mpNow=()=>Date.now()+(MP&&MP.off||0);
 function mpMulberry32(a){a=a>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
-function mpTrack(seed,grade,qi){
-  qi=+qi||0;
-  const rnd=mpMulberry32((seed*1000003+(grade||1)*97+qi*7919)>>>0),dt=1/60,cap=SPCAP[grade]||18,tgt=Math.min(cap,10+Math.min(6,qi*.2));
-  const toSpawn=qi===0?3:2+Math.min(2,Math.floor(qi/6)),firstFar=qi===0&&grade<=2;
-  let t=0,speed=qi===0?4:Math.min(tgt,8),dist=0,spawnT=firstFar?2.4:qi===0?1.8:1.15,spawned=0,guard=0;
-  const speeds=[speed],dists=[0],spawns=[];
-  const done=()=>spawned>=toSpawn&&spawns.every(s=>s.z0+(dist-s.dist0)>8);
-  while(!done()&&t<36&&guard++<60*36){
-    const acc=speed<tgt?(t<1.2?34:12):10;
-    speed+=Math.sign(tgt-speed)*Math.min(Math.abs(tgt-speed),acc*dt);
-    dist+=speed*dt;t+=dt;speeds.push(speed);dists.push(dist);
-    if(spawned<toSpawn){spawnT-=dt;if(spawnT<=0){
-      const bird=spawned>=1&&rnd()<.45,pillar=!bird&&rnd()<.5;
-      const z0=spawned===0?(firstFar?-92:(qi===0?-78:-52)):-46;
-      spawns.push({bird,pillar,z0,dist0:dist,h:.95+rnd()*.25,id:spawned});spawned++;
-      spawnT=(spawned<2?1.7:Math.max(.95,1.35-qi*.02))+rnd()*.35;
-    }}
+function mpTrack(seed,grade,qi,n){
+  qi=+qi||0;n=Math.max(1,+n||1);
+  const dt=1/60,cap=SPCAP[grade]||18,tgt=Math.min(cap,10+Math.min(6,qi*.2)),horizon=26;
+  let t=0,speed=qi===0?4:Math.min(tgt,8),dist=0;
+  const speeds=[speed],dists=[0];
+  while(t<horizon){const acc=speed<tgt?(t<1.2?34:12):10;speed+=Math.sign(tgt-speed)*Math.min(Math.abs(tgt-speed),acc*dt);dist+=speed*dt;t+=dt;speeds.push(speed);dists.push(dist);}
+  const lanes=[];let dur=7;
+  for(let lane=0;lane<n;lane++){
+    const rnd=mpMulberry32((seed*1000003+(grade||1)*97+qi*7919+(lane+1)*9176)>>>0);
+    const toSpawn=2+Math.floor(rnd()*3);
+    let spawnT=.45+rnd()*1.85,spawned=0;const spawns=[];
+    for(let k=1;k<dists.length&&spawned<toSpawn;k++){
+      spawnT-=dt;
+      if(spawnT<=0){
+        const bird=rnd()<.38,pillar=!bird&&rnd()<.55;
+        spawns.push({bird,pillar,z0:-(38+rnd()*46),dist0:dists[k],h:.95+rnd()*.25,id:lane*10+spawned,lane});
+        spawned++;spawnT=.55+rnd()*1.85;
+      }
+    }
+    let laneDur=horizon;
+    for(let k=0;k<dists.length;k++){const d=dists[k];if(spawns.length&&spawns.every(s=>s.z0+(d-s.dist0)>8)){laneDur=k*dt;break;}}
+    if(laneDur>dur)dur=laneDur;
+    lanes.push(spawns);
   }
-  return {dt,speeds,dists,spawns,dur:t,grade,qi};
+  return {dt,speeds,dists,lanes,dur:Math.min(horizon,dur+.4),grade,qi,n};
 }
-function mpTrackFor(r){const qi=+r.qi||0,key=(+r.seed||1)+':'+(+r.g||1)+':'+qi;if(!MP.track||MP.trackKey!==key){MP.trackKey=key;MP.track=mpTrack(+r.seed||1,+r.g||1,qi);}return MP.track;}
+function mpTrackFor(r){const qi=+r.qi||0,n=Math.max(1,mpPl(r).length),key=(+r.seed||1)+':'+(+r.g||1)+':'+qi+':'+n;if(!MP.track||MP.trackKey!==key){MP.trackKey=key;MP.track=mpTrack(+r.seed||1,+r.g||1,qi,n);}return MP.track;}
 function mpSample(track,elapsed){const n=track.dists.length-1,x=Math.max(0,Math.min(n,elapsed/track.dt)),i=Math.floor(x),j=Math.min(n,i+1),f=x-i;
   return {dist:track.dists[i]*(1-f)+track.dists[j]*f,speed:track.speeds[i]*(1-f)+track.speeds[j]*f};}
 function mpLane(i,n){if(n<=1)return 0;const gap=2.15;return -gap*(n-1)/2+i*gap;}
@@ -1858,8 +1864,8 @@ function mpClearPaths(){(MP.paths||[]).forEach(m=>{scene.remove(m);if(m.geometry
 function mpLayPaths(n){mpClearPaths();MP.pathMat=new THREE.MeshStandardMaterial({color:0xdfd5bf,roughness:1});MP.paths=[];
   for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.35,300),MP.pathMat);m.rotation.x=-Math.PI/2;m.position.set(mpLane(i,n),.025,-100);m.receiveShadow=true;scene.add(m);MP.paths.push(m);}
   if(pathBand)pathBand.visible=false;}
-function mpBuildCourse(track){clearObs();MP.obs=[];const n=Math.max(1,mpPl(MP.room).length);mpLayPaths(n);
-  track.spawns.forEach(s=>{for(let i=0;i<n;i++){const o=s.bird?birdMesh():s.pillar?pillarMesh(true,s.h):cactusMesh(.95);o.userData.bird=!!s.bird;o.userData.lane=i;o.position.x=mpLane(i,n);o.position.z=s.z0;scene.add(o);obstacles.push(o);MP.obs.push({o,s,lane:i});}});
+function mpBuildCourse(track){clearObs();MP.obs=[];const n=track.n||(track.lanes||[]).length||Math.max(1,mpPl(MP.room).length);mpLayPaths(n);
+  (track.lanes||[]).forEach((spawns,i)=>{spawns.forEach(s=>{const o=s.bird?birdMesh():s.pillar?pillarMesh(true,s.h):cactusMesh(.95);o.userData.bird=!!s.bird;o.userData.lane=i;o.position.x=mpLane(i,n);o.position.z=s.z0;scene.add(o);obstacles.push(o);MP.obs.push({o,s,lane:i});});});
   MP.built=MP.room&&MP.room.runAt;}
 function mpHits(){const b=MP.body;if(!b||b.lives<=0||b.inv>0)return;const lane=Math.max(0,mpPl(MP.room).findIndex(([id])=>id===MP.pid));
   for(const it of MP.obs||[]){const o=it.o;if(o.userData.lane!==lane||o.userData.done)continue;if(Math.abs(o.position.z)<.7){const hit=o.userData.bird?b.duck<=0:b.y<1.3;
