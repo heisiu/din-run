@@ -25,6 +25,7 @@
   document.addEventListener('dblclick',function(e){e.preventDefault()},{capture:true});
   window.dinoBootFail=function(msg){
     pending=msg||'三維畫面載入唔到。請檢查網絡，然後再試一次。';
+    if(location.protocol==='file:')pending='你係直接雙擊打開 HTML 檔（網址係 file:// 開頭），瀏覽器會封鎖三維畫面嘅模組。請用本機伺服器開：喺遊戲資料夾執行「npx serve」或者「python -m http.server 8000」，再用 http://localhost:8000 開；同時確認 vendor 資料夾入面有 three.module.js 同 tailwind.js。';
     var b=document.getElementById('boot');
     if(!b)return;
     b.hidden=false;b.style.display='flex';
@@ -40,14 +41,16 @@
     var t=e.target;
     if(!t||t.tagName!=='SCRIPT'||window.__dinoReady)return;
     var src=t.src||'';
+    if(src.indexOf('/vendor/')>=0)return;
     window.dinoBootFail(src.indexOf('tailwind')>=0?'版面樣式載入失敗。請檢查網絡，然後再試一次。':'三維畫面載入失敗。請檢查網絡，然後再試一次。');
   },true);
-  setTimeout(function(){if(!window.__dinoReady)window.dinoBootFail('三維畫面載入太耐或者失敗。請檢查網絡，然後再試一次。');},12000);
+  window.addEventListener('error',function(e){if(window.__dinoReady||pending||!e||(e.target&&e.target.tagName))return;var m=e.message||(e.error&&e.error.message)||'';if(m)window.dinoBootFail('程式載入時出錯：'+m+'（請將呢個畫面截圖）');});
+  window.addEventListener('unhandledrejection',function(e){if(window.__dinoReady||pending)return;var r=e&&e.reason,m=r&&(r.message||String(r))||'';if(m)window.dinoBootFail('程式載入時出錯：'+m+'（請將呢個畫面截圖）');});
+  setTimeout(function(){if(!window.__dinoReady)window.dinoBootFail('三維畫面載入太耐或者失敗。請檢查網絡，然後再試一次。');},20000);
 })();
 </script>
 <title>恐龍沙漠跑酷</title>
-<script src="./vendor/tailwind.js"></script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script src="./vendor/tailwind.js" onerror="this.remove();var s=document.createElement('script');s.src='https://cdn.tailwindcss.com';document.head.appendChild(s);"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#f4efe6;font-family:"PingFang HK","Microsoft JhengHei",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -70,8 +73,6 @@ html,body{font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-ser
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .ov{background:rgba(24,29,20,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 #modal>div,#mp>div{max-width:470px;margin-left:auto;margin-right:auto}
-#mp.mp-live{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
-#mp.mp-live>div{pointer-events:auto;margin-top:.5rem}
 #mp.mp-live{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;pointer-events:none}
 #mp.mp-live>div{pointer-events:auto;margin-top:.5rem}
 #modal>div{border-radius:24px;padding:18px 18px 20px;box-shadow:0 24px 60px -20px rgba(0,0,0,.45)}
@@ -288,7 +289,7 @@ html,body{font-family:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-ser
 </div>
 
 <script type="module">
-import * as THREE from 'three';
+const THREE=await import('./vendor/three.module.js').catch(()=>import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')).catch(e=>{console.error(e);window.dinoBootFail('三維畫面模組（three.js）載入唔到：本機 vendor 資料夾冇 three.module.js，網上 CDN 亦連唔到。請檢查網絡，或者將 three.module.js 放入 vendor 資料夾。');throw e;});
 const $=id=>document.getElementById(id);
 if(!window.sayoStorage){const ls=(()=>{try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage;}catch(e){return null;}})(),mem={};
   window.sayoStorage={getItem:async k=>ls?ls.getItem(k):(k in mem?mem[k]:null),setItem:async(k,v)=>{if(ls)ls.setItem(k,String(v));else mem[k]=String(v);},removeItem:async k=>{if(ls)ls.removeItem(k);else delete mem[k];},clear:async()=>{}};}
@@ -1515,7 +1516,7 @@ function teachPanel(){
    Object.keys(ANAME).map(k=>`<label class="flex justify-between items-center py-1"><span>${ANAME[k]}</span><input type="date" data-a="${k}" value="${A[k]||DEF_ANCHORS[k]}" class="border rounded px-2 py-1"></label>`).join('')+
    `<label class="block py-1 mt-2 border-t pt-2"><span class="text-sm font-bold">Firebase 實時資料庫網址</span><input id="fbUrl" value="${esc(FB)}" placeholder="https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app" class="w-full border rounded px-2 py-1 text-xs mt-1"></label>
    <label class="flex justify-between items-center py-1"><span>更改老師密碼</span><input id="newPin" inputmode="numeric" maxlength="8" placeholder="留空即不改" class="border rounded px-2 py-1 w-36"></label>
-   <button id="saveA" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-xl py-3">儲存</button><button id="bRuns" class="btn w-full mt-2 bg-indigo-600 text-white font-bold rounded-xl py-3">📊 老師報告（整體表現同進步）</button><button id="bTest" class="btn w-full mt-2 bg-pink-500 text-white font-bold rounded-xl py-3">🧪 老師測試模式（99999金幣・全部解鎖）</button><button id="bReset" class="btn w-full mt-2 bg-white border-2 border-rose-300 text-rose-700 font-bold rounded-xl py-3">🗓️ 新學年重新設定（清除所有紀錄）</button><div id="aMsg" class="text-center text-sm mt-1"></div>
+   <button id="saveA" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-xl py-3">儲存</button><button id="bRuns" class="btn w-full mt-2 bg-indigo-600 text-white font-bold rounded-xl py-3">📊 老師報告（整體表現同進步）</button><button id="bTest" class="btn w-full mt-2 bg-pink-500 text-white font-bold rounded-xl py-3">🧪 老師測試模式（99999金幣・全部解鎖）</button><button id="bLane" class="btn w-full mt-2 bg-sky-600 text-white font-bold rounded-xl py-3">🧪 連機跑道測試（2至4人・唔同螢幕）</button><button id="bReset" class="btn w-full mt-2 bg-white border-2 border-rose-300 text-rose-700 font-bold rounded-xl py-3">🗓️ 新學年重新設定（清除所有紀錄）</button><div id="aMsg" class="text-center text-sm mt-1"></div>
    <div class="font-bold mt-4 mb-1">全部課題開放日</div><div class="text-xs max-h-48 overflow-y-auto">${T.map(t=>`<div class="flex justify-between border-b py-1"><span>P${t.g} ${t.n}</span><span>${wkOf(t)!=null?'第'+wkOf(t)+'周（'+(topicDate(t).getMonth()+1)+'/'+topicDate(t).getDate()+'）':ANAME[t.a]}</span></div>`).join('')}</div>`);
   $('saveA').onclick=()=>{let bad=false;document.querySelectorAll('[data-a]').forEach(i=>{if(!i.value)bad=true;else A[i.dataset.a]=i.value;});
     const set=(t,c)=>{$('aMsg').textContent=t;$('aMsg').className='text-center text-sm mt-1 '+c;};
@@ -1532,7 +1533,7 @@ function teachPanel(){
     fb('settings/anchors','PUT',A).then(()=>set('✅ 已儲存並同步到 Firebase','text-emerald-600')).catch(e=>{console.error(e);set('⚠️ Firebase 連接失敗（'+e.message+'），請檢查網址同資料庫規則','text-red-600');});};
   $('bRuns').onclick=openReport;
   $('bTest').onclick=startTest;
-  $('bReset').onclick=openReset;
+  $('bReset').onclick=openReset;$('bLane').onclick=openLaneTest;
 }
 function openReset(){
   if(!FB)return modal('🗓️ 新學年重新設定','<div class="text-gray-600 py-4">請先喺老師設定填 Firebase 網址。</div><button id="rsBack" class="btn w-full mt-2 bg-gray-200 font-bold rounded-xl py-3">← 返回設定</button>'),$('rsBack').onclick=teachPanel;
@@ -1649,7 +1650,8 @@ let MP=null,mpR=false;
 const mpG=()=>U.test?playGrade:U.g;
 const mpLv=qi=>qi<6?1:qi<14?2:3;
 const MPN={coop:'🤝 連機合作',battle:'⚔️ 連機對戰'};
-const mpPl=r=>Object.entries(r.players||{}).sort((a,b)=>(a[1].j||0)-(b[1].j||0));
+const MPL=new WeakMap();
+const mpPl=r=>{if(!r)return [];let v=MPL.get(r);if(!v){v=Object.entries(r.players||{}).sort((a,b)=>((a[1].j||0)-(b[1].j||0))||(a[0]<b[0]?-1:a[0]>b[0]?1:0));MPL.set(r,v);}return v;};
 const mpTurn=(r,ps)=>(r.q&&r.q.who&&ps.find(([id])=>id===r.q.who))||ps[r.qi%ps.length];
 const mpNextWho=(r,ps)=>{const ids=ps.map(x=>x[0]),ord=(Array.isArray(r.order)&&r.order.length?r.order:ids),i=ord.indexOf(r.q&&r.q.who);for(let k=1;k<=ord.length;k++){const id=ord[(i+k+ord.length)%ord.length];if(ids.includes(id))return id;}return ids[0];};
 const mpShow=h=>{$('mp').innerHTML=h;$('mp').classList.remove('hidden');};
@@ -1760,7 +1762,38 @@ function mpTrack(seed,grade,qi,n){
 function mpTrackFor(r){const qi=+r.qi||0,n=Math.max(1,mpPl(r).length),key=(+r.seed||1)+':'+(+r.g||1)+':'+qi+':'+n;if(!MP.track||MP.trackKey!==key){MP.trackKey=key;MP.track=mpTrack(+r.seed||1,+r.g||1,qi,n);}return MP.track;}
 function mpSample(track,elapsed){const n=track.dists.length-1,x=Math.max(0,Math.min(n,elapsed/track.dt)),i=Math.floor(x),j=Math.min(n,i+1),f=x-i;
   return {dist:track.dists[i]*(1-f)+track.dists[j]*f,speed:track.speeds[i]*(1-f)+track.speeds[j]*f};}
-function mpLane(i,n){if(n<=1)return 0;const gap=2.15;return -gap*(n-1)/2+i*gap;}
+const MP_MIN_GAP=1.6,MP_MAX_GAP=2.4,MP_BODY_HALF=.78,MP_VFOV=60;
+function mpLayout(n,aspect){n=Math.max(1,Math.min(4,n|0||1));aspect=aspect>0?aspect:.6;
+  const gap=n<=1?0:clamp(1.25+aspect*1.1,MP_MIN_GAP,MP_MAX_GAP);
+  const xs=Array.from({length:n},(_,i)=>n<=1?0:-gap*(n-1)/2+i*gap);
+  const hh=Math.tan(THREE.MathUtils.degToRad(MP_VFOV/2))*aspect,W=(n<=1?0:gap*(n-1)/2)+MP_BODY_HALF+.55;
+  return {n,gap,xs,half:n<=1?3:gap/2,dist:clamp(W/hh,7.5,26),tagW:n<=1?1.7:Math.min(1.7,gap*.9),pathW:n<=1?1.6:Math.min(1.5,gap*.68)};}
+function mpLane(i,n){return mpLayout(n,cam.aspect).xs[i]||0;}
+const mpWingK=half=>clamp((half-.16)/2.1,.22,1);
+function mpObsExt(half){return {bird:.12+2.1*mpWingK(half),pillar:Math.min(1,half-.04),cactus:.72*Math.min(1,(half-.04)/.72)};}
+function mpFitObs(o,half){const u=o.userData;if(u.fitHalf===half)return;u.fitHalf=half;
+  if(u.bird){const k=mpWingK(half);if(u.w){u.w[0].scale.x=k;u.w[1].scale.x=-k;}}
+  else if(u.pillar){const d=o.children.find(c=>c.isGroup);if(d){const s=Math.min(1,(half-.04)/1);d.scale.set(s,1,s);}}
+  else{const s=Math.min(1,(half-.04)/.72);o.scale.set(s,1,s);}}
+function mpLaneTest(){const AS=[[.46,'手機直向'],[.56,'細 iPad 直向'],[.68,'iPad（遊戲畫面）'],[.75,'iPad 直向'],[1,'正方形'],[1.33,'iPad 橫向'],[2.1,'手機橫向']];
+  if(cam&&cam.aspect)AS.push([+cam.aspect.toFixed(2),'而家呢部機']);
+  const rows=[],tc=new THREE.PerspectiveCamera(MP_VFOV,1,.1,200),v=new THREE.Vector3();let ok=true;
+  for(let n=2;n<=4;n++)for(const [a,label] of AS){const L=mpLayout(n,a),H=800,Wpx=H*a,why=[];tc.aspect=a;tc.fov=MP_VFOV;tc.updateProjectionMatrix();let minPx=Infinity,minH=Infinity;
+    for(let i=0;i<n-1;i++)if(L.xs[i+1]-L.xs[i]<2*MP_BODY_HALF+.02)why.push('間距太窄');
+    if(n>1&&L.tagW>L.gap*.95)why.push('名牌會疊');
+    {const ex=mpObsExt(L.half),mx=Math.max(ex.bird,ex.pillar,ex.cactus);if(mx>L.half+.001)why.push('障礙物伸入隔籬跑道');if(mx+MP_BODY_HALF>L.gap+.001)why.push('障礙物會掂到隔籬恐龍');}
+    for(const sp of [0,.5]){tc.position.set(0,2.2+L.dist*.16,L.dist+sp);tc.lookAt(0,.9,-10);tc.updateMatrixWorld();
+      const pr=(x,y,z)=>v.set(x,y,z).project(tc).clone();
+      L.xs.forEach(x=>{for(const dx of [-MP_BODY_HALF,MP_BODY_HALF])for(const y of [0,2.3])for(const z of [-1.4,1.2]){const p=pr(x+dx,y,z);if(Math.abs(p.x)>1||Math.abs(p.y)>1)why.push('出咗畫面');}
+        for(const dx of [-.35,.35]){const p=pr(x+dx,.3,2.4);if(Math.abs(p.x)>1)why.push('條尾出咗畫面');}});
+      L.xs.forEach(x=>{const a1=pr(x,0,0),a2=pr(x,2.3,0),hp=(a2.y-a1.y)/2*H;minH=Math.min(minH,hp);if(hp<60)why.push('恐龍太細睇唔清');});
+      for(let i=0;i<n-1;i++){const r1=pr(L.xs[i]+MP_BODY_HALF,1,1.2),l2=pr(L.xs[i+1]-MP_BODY_HALF,1,1.2),px=(l2.x-r1.x)/2*Wpx;minPx=Math.min(minPx,px);if(px<4)why.push('畫面上重疊');}}
+    const pass=!why.length;if(!pass)ok=false;rows.push({n,a,label,gap:+L.gap.toFixed(2),dist:+L.dist.toFixed(1),minPx:Math.round(minPx),minH:Math.round(minH),pass,why:[...new Set(why)].join('、')});}
+  return {ok,rows};}
+window.dinoLaneTest=mpLaneTest;
+function openLaneTest(){const r=mpLaneTest();
+  modal('🧪 連機跑道測試',`<div class="rounded-2xl p-3 mb-3 font-bold text-center ${r.ok?'bg-emerald-50 text-emerald-700':'bg-rose-50 text-rose-700'}">${r.ok?'✅ 全部通過：2至4人喺唔同螢幕都唔會疊埋一齊':'⚠️ 有情況未通過，請睇下面紅色'}</div><div class="overflow-x-auto"><table class="rpt"><thead><tr><th>人數</th><th>螢幕</th><th>闊高比</th><th>跑道間距</th><th>鏡頭距離</th><th>最窄空隙</th><th>恐龍高度</th><th>結果</th></tr></thead><tbody>${r.rows.map(x=>`<tr class="border-b"><td>${x.n} 人</td><td>${esc(x.label)}</td><td>${x.a}</td><td>${x.gap}</td><td>${x.dist}</td><td>${x.minPx} px</td><td>${x.minH} px</td><td>${x.pass?'<span class="chip bg-emerald-100 text-emerald-700">✓ 通過</span>':'<span class="chip bg-rose-100 text-rose-700">'+esc(x.why)+'</span>'}</td></tr>`).join('')}</tbody></table></div><div class="text-[11px] text-gray-400 mt-2">檢查項目：每條跑道最少相隔 ${MP_MIN_GAP} 單位、恐龍身同條尾唔會越界、名牌唔會重疊、障礙物（翼龍翼、警告圈、仙人掌）唔會伸入隔籬跑道、所有恐龍都喺畫面入面（包括跑步時鏡頭後退）。最窄空隙以 800px 高嘅畫面計。</div><button id="ltBack" class="btn w-full mt-3 bg-gray-200 font-bold rounded-xl py-3">← 返回設定</button>`);
+  $('ltBack').onclick=teachPanel;}
 function mpSkinHex(id){const s=SKINS.find(x=>x.id===id);return s&&s.c||0x7d8b6a;}
 function mpNameTag(t,mine){const c=document.createElement('canvas');c.width=512;c.height=80;const x=c.getContext('2d');
   x.fillStyle=mine?'rgba(180,120,30,.94)':'rgba(59,70,50,.9)';x.beginPath();if(x.roundRect)x.roundRect(6,12,500,56,28);else x.rect(6,12,500,56);x.fill();
@@ -1783,16 +1816,16 @@ function mpBindLeave(){const b=$('bPause');if(!b)return;b.textContent='↩';b.se
 function mpUnbindLeave(){const b=$('bPause');if(!b)return;b.textContent='⏸';b.setAttribute('aria-label','暫停');b.onclick=pauseGame;}
 function mpAskQuit(){if(!MP||!MP.room)return mpQuit();const host=MP.room.host===MP.pid&&MP.room.state!=='end';if(confirm(host?'離開房間？你係房主，離開會解散成間房。':'離開房間？'))mpQuit();}
 function mpEnsureSession(){if(!MP)return;
-  if(!MP.session){MP.session=true;MP.avs={};MP.remotes=[];MP.moves=MP.moves||{};MP.body={y:0,vy:0,duck:0,lives:3,inv:0,jbuf:0};MP.ph=0;MP.built=null;MP.atSafe=false;MP.hudLabel=null;
+  if(!MP.session){MP.session=true;MP.avs={};MP.remotes=[];MP.moves=MP.moves||{};MP.body={y:0,vy:0,duck:0,lives:3,inv:0,jbuf:0};MP.ph=0;MP.camInit=false;MP.built=null;MP.atSafe=false;MP.hudLabel=null;
     ['home','over','pause','login','qbox'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
-    $('hud').classList.remove('hidden');setScene('desert');rig.visible=true;board.visible=false;if(typeof beast!=='undefined'&&beast)beast.visible=false;dino.visible=true;mpBindLeave();last=performance.now();}
+    $('hud').classList.remove('hidden');setScene('desert');rig.visible=true;board.visible=false;if(typeof beast!=='undefined'&&beast)beast.visible=false;if(riderObj)riderObj.visible=false;dino.visible=true;mpBindLeave();last=performance.now();}
   const run=mpInRun(MP.room);
   MP.running=run;$('hud').classList.remove('hidden');$('ctrl').classList.toggle('hidden',!run);if(run)showCtrl(false);
 }
 function mpShutdownVisual(){if(!MP||!MP.session)return;MP.session=false;MP.running=false;clearObs();(MP.remotes||[]).forEach(mpDisposeRemote);MP.remotes=[];MP.avs={};
   if(RIG.tag){try{dino.remove(RIG.tag);}catch(e){}mpDisposeTag(RIG.tag);RIG.tag=null;RIG.sig=null;}
   dino.position.set(0,0,0);dino.scale.set(1,1,1);dino.visible=true;rig.scale.set(1,1,1);rig.rotation.set(0,0,0);
-  speedMat.opacity=0;if(blurEl){blurEl.style.opacity='0';blurO='0';}
+  scene.fog.near=18;scene.fog.far=105;speedMat.opacity=0;if(blurEl){blurEl.style.opacity='0';blurO='0';}
   const coin=$('hudCoin');if(coin)coin.innerHTML='🪙 <span id="gcoin">0</span>';
   const who=$('mpWho');if(who){who.classList.add('hidden');who.textContent='';}
   ['hud','ctrl','qbox','pause'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
@@ -1813,7 +1846,6 @@ function mpHud(){const r=MP&&MP.room;if(!r||!$('lives'))return;const b=MP.body||
 function mpSyncAvatars(){const ps=mpPl(MP.room),keep={};
   ps.forEach(([id,p],i)=>{keep[id]=1;let P=MP.avs[id];
     if(!P){P=id===MP.pid?RIG:mpMakeRemote();P.id=id;P.local=id===MP.pid;P.air=P.air||0;P.dk=P.dk||0;if(!P.root)P.root=dino;if(!P.rig)P.rig=rig;MP.avs[id]=P;if(!P.local)MP.remotes.push(P);}
-    P.lane=mpLane(i,ps.length);
     const lives=P.local?(MP.body?MP.body.lives:3):(MP.moves&&MP.moves[id]?+MP.moves[id].L:3);
     const sig=(p.name||'')+'|'+lives+'|'+(P.local?1:0)+'|'+(p.skin||'');
     if(P.sig!==sig){P.sig=sig;mpRetag(P,p.name,P.local,lives);if(!P.local&&P.mat)P.mat.color.setHex(mpSkinHex(p.skin));}
@@ -1826,10 +1858,11 @@ function mpPredict(P,dt){const mv=MP.moves&&MP.moves[P.id];if(!mv){P.y=P.y||0;re
   P.duckT=Math.max(0,(P.duckT||0)-dt);
 }
 function mpPoseAll(dt,speed,brake){MP.ph=(MP.ph||0)+dt*Math.max(0,speed)*TAU/STEP;if(MP.ph>=TAU)MP.ph%=TAU;
-  mpPl(MP.room).forEach(([id])=>{const P=MP.avs[id];if(!P||!P.legs||P.legs.length<2||!P.bodyPoints)return;
+  const lay=mpLayout(mpPl(MP.room).length,cam.aspect);
+  mpPl(MP.room).forEach(([id],li)=>{const P=MP.avs[id];if(!P)return;P.lane=lay.xs[li]||0;if(P.root)P.root.position.x=P.lane;if(P.tag)P.tag.scale.set(lay.tagW,lay.tagW*.165,1);if(!P.legs||P.legs.length<2||!P.bodyPoints)return;
     let y,duckOn;
     if(P.local){const b=MP.body||{y:0,duck:0};y=b.y||0;duckOn=b.duck>0;P.rig.visible=b.inv>0?Math.floor(performance.now()/70)%2===0:true;}
-    else{mpPredict(P,dt);y=P.y||0;duckOn=(P.duckT||0)>0;P.rig.visible=(P.lives||3)<=0?Math.floor(performance.now()/140)%2===0:true;}
+    else{mpPredict(P,dt);y=P.y||0;duckOn=(P.duckT||0)>0;P.rig.visible=(P.lives!=null?P.lives:3)<=0?Math.floor(performance.now()/140)%2===0:true;}
     P.air+=(((y>0.05)?1:0)-(P.air||0))*Math.min(1,dt*20);
     P.dk+=(((duckOn)?1:0)-(P.dk||0))*Math.min(1,dt*24);
     const stride=smooth(clamp(speed/8,0,1));
@@ -1838,11 +1871,13 @@ function mpPoseAll(dt,speed,brake){MP.ph=(MP.ph||0)+dt*Math.max(0,speed)*TAU/STE
     P.rig.scale.set(1,1-.21*(P.dk||0),1);P.root.position.x=P.lane||0;P.root.position.y=y;if(P.local)P.root.scale.set(1,1,1);
   });
 }
-function mpCam(dt,speed,y){const n=Math.max(1,mpPl(MP.room).length),span=n<=1?1.4:(n-1)*2.15+1.5,dist=Math.max(8.4,span/2/0.2),tz=dist+Math.min(.5,speed/40),sh=PS.shake||0;PS.shake=Math.max(0,sh-dt);
+function mpCam(dt,speed,y){const L=mpLayout(Math.max(1,mpPl(MP.room).length),cam.aspect),dist=L.dist,tz=dist+Math.min(.5,speed/40),ty=2.2+dist*.16+(y||0)*.2,sh=PS.shake||0;PS.shake=Math.max(0,sh-dt);
+  {const fn=Math.max(18,dist+6);if(scene.fog.near!==fn){scene.fog.near=fn;scene.fog.far=Math.max(105,fn+80);}}
+  if(!MP.camInit){MP.camInit=true;cam.position.set(0,ty,tz);cam.fov=MP_VFOV;cam.updateProjectionMatrix();}
   cam.position.x+=(0-cam.position.x)*Math.min(1,dt*4)+(Math.random()-.5)*sh*.1;
-  cam.position.y+=(2.2+dist*.16+(y||0)*.2-cam.position.y)*Math.min(1,dt*5);
+  cam.position.y+=(ty-cam.position.y)*Math.min(1,dt*5);
   cam.position.z+=(tz-cam.position.z)*Math.min(1,dt*4);
-  const fov=62+Math.max(0,speed-9)*.2;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix();}
+  if(Math.abs(cam.fov-MP_VFOV)>.05){cam.fov+=(MP_VFOV-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix();}
   cam.lookAt(0,.9,-10);wind(speed);
 }
 function mpJump(){const b=MP&&MP.body;if(!b||!MP.running)return;if(b.y<=0.001){b.vy=10.5;b.y=.001;b.duck=0;sfx('jump');mpSendPose(true);}else if(b.vy<0&&b.y<.9)b.jbuf=.15;}
@@ -1860,13 +1895,16 @@ function mpSendPose(force){if(!MP||!MP.body||!MP.code)return;if(!MP.running&&!fo
   const path='rooms/'+MP.code+'/mv/'+encodeURIComponent(MP.pid);
   fb(path,'PUT',{y,v,d,L}).catch(e=>console.error(e)).finally(()=>{if(!MP)return;MP.poseBusy=false;if(MP.poseDirty)mpSendPose(true);});
 }
-function mpClearPaths(){(MP.paths||[]).forEach(m=>{scene.remove(m);if(m.geometry)m.geometry.dispose();});if(MP.pathMat){MP.pathMat.dispose();MP.pathMat=null;}MP.paths=[];if(typeof pathBand!=='undefined'&&pathBand)pathBand.visible=true;}
-function mpLayPaths(n){mpClearPaths();MP.pathMat=new THREE.MeshStandardMaterial({color:0xdfd5bf,roughness:1});MP.paths=[];
-  for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.35,300),MP.pathMat);m.rotation.x=-Math.PI/2;m.position.set(mpLane(i,n),.025,-100);m.receiveShadow=true;scene.add(m);MP.paths.push(m);}
-  if(pathBand)pathBand.visible=false;}
+function mpClearPaths(){(MP.paths||[]).forEach(m=>{scene.remove(m);if(m.geometry)m.geometry.dispose();});if(MP.pathMat){MP.pathMat.dispose();MP.pathMat=null;}if(MP.divMat){MP.divMat.dispose();MP.divMat=null;}MP.paths=[];MP.layKey=null;if(typeof pathBand!=='undefined'&&pathBand)pathBand.visible=true;}
+function mpLayPaths(n){mpClearPaths();const L=mpLayout(n,cam.aspect);MP.pathMat=new THREE.MeshStandardMaterial({color:0xdfd5bf,roughness:1});MP.divMat=new THREE.MeshBasicMaterial({color:0xb59a6a});MP.paths=[];
+  const add=(w,x,y,mat)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,300),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,-100);m.receiveShadow=true;scene.add(m);MP.paths.push(m);};
+  L.xs.forEach(x=>add(L.pathW,x,.025,MP.pathMat));
+  for(let i=0;i<L.xs.length-1;i++)add(.07,(L.xs[i]+L.xs[i+1])/2,.03,MP.divMat);
+  {const edge=(n<=1?.8:L.xs[L.xs.length-1]+L.half)+1.2;deco.forEach(m=>{const ax=Math.abs(m.position.x);if(ax<edge)m.position.x=(m.position.x<0?-1:1)*(edge+Math.random()*3);});}
+  MP.layKey=n+':'+cam.aspect.toFixed(2);if(pathBand)pathBand.visible=false;}
 function mpBuildCourse(track){clearObs();MP.obs=[];const n=track.n||(track.lanes||[]).length||Math.max(1,mpPl(MP.room).length);mpLayPaths(n);
-  (track.lanes||[]).forEach((spawns,i)=>{spawns.forEach(s=>{const o=s.bird?birdMesh():s.pillar?pillarMesh(true,s.h):cactusMesh(.95);o.userData.bird=!!s.bird;o.userData.lane=i;o.position.x=mpLane(i,n);o.position.z=s.z0;scene.add(o);obstacles.push(o);MP.obs.push({o,s,lane:i});});});
-  MP.built=MP.room&&MP.room.runAt;}
+  (track.lanes||[]).forEach((spawns,i)=>{spawns.forEach(s=>{const o=s.bird?birdMesh():s.pillar?pillarMesh(true,s.h):cactusMesh(.95);o.userData.bird=!!s.bird;o.userData.pillar=!!s.pillar;o.userData.lane=i;o.position.x=mpLane(i,n);o.position.z=s.z0;scene.add(o);obstacles.push(o);MP.obs.push({o,s,lane:i});});});
+}
 function mpHits(){const b=MP.body;if(!b||b.lives<=0||b.inv>0)return;const lane=Math.max(0,mpPl(MP.room).findIndex(([id])=>id===MP.pid));
   for(const it of MP.obs||[]){const o=it.o;if(o.userData.lane!==lane||o.userData.done)continue;if(Math.abs(o.position.z)<.7){const hit=o.userData.bird?b.duck<=0:b.y<1.3;
     if(hit){o.userData.done=1;b.lives--;b.inv=1.3;PS.shake=.4;sfx('hit');flash(b.lives>0?'💥 撞到喇！':'💥 生命用晒','#dc2626');mpSendPose(true);mpHud();if(b.lives<=0)mpLivesOut();return;}}}
@@ -1877,19 +1915,23 @@ async function mpLivesOut(){if(!MP||MP.outing)return;const r=MP.room;if(!r||r.st
   }catch(e){console.error(e);if(MP)MP.outing=false;}
 }
 function mpRunFrame(dt){const r=MP.room,track=mpTrackFor(r);if(!track||!(+r.runAt))return;
-  if(MP.built!==r.runAt){mpBuildCourse(track);MP.dist=0;MP.atSafe=false;MP.prevElapsed=0;if(MP.body){MP.body.y=0;MP.body.vy=0;MP.body.duck=0;MP.body.inv=0;MP.body.jbuf=0;}mpSendPose(true);}
+  const nL=track.n||1,bkey=r.runAt+'|'+MP.trackKey;MP.lay=mpLayout(nL,cam.aspect);if(MP.built===bkey&&MP.layKey!==nL+':'+cam.aspect.toFixed(2))mpLayPaths(nL);
+  if(MP.built!==bkey){const fresh=String(MP.built||'').split('|')[0]!==String(r.runAt);mpBuildCourse(track);MP.built=bkey;
+    if(fresh){MP.dist=0;MP.atSafe=false;MP.prevElapsed=0;if(MP.body){MP.body.y=0;MP.body.vy=0;MP.body.duck=0;MP.body.inv=0;MP.body.jbuf=0;}mpSendPose(true);}
+    else if(MP.atSafe){clearObs();MP.obs=[];}
+    else{const sd=mpSample(track,Math.max(0,(mpNow()-+r.runAt)/1000)).dist;(MP.obs||[]).forEach(({o,s})=>{if(s.z0+(sd-s.dist0)>-.9)o.userData.done=1;});}}
   const elapsed=Math.max(0,(mpNow()-+r.runAt)/1000),gap=elapsed-(MP.prevElapsed||0);MP.prevElapsed=elapsed;const skipHit=gap>.45,atEnd=elapsed>=track.dur-.02;
   if(atEnd&&!MP.atSafe){MP.atSafe=true;flash('🏁 安全區！準備答題','#16a34a');clearObs();MP.obs=[];}
   const sample=mpSample(track,Math.min(elapsed,track.dur));
   if(!atEnd){const dDist=Math.max(0,sample.dist-(MP.dist||0));MP.dist=sample.dist;if(dDist>0&&dDist<4)worldMove(dDist/Math.max(dt,1/120),dt);
-    (MP.obs||[]).forEach(({o,s})=>{o.position.z=s.z0+(sample.dist-s.dist0);
+    (MP.obs||[]).forEach(({o,s,lane})=>{o.position.x=(MP.lay&&MP.lay.xs[lane])||0;mpFitObs(o,MP.lay?MP.lay.half:3);o.position.z=s.z0+(sample.dist-s.dist0);
       if(o.userData.bird){const w=o.userData.w,ow=o.userData.o,ph=elapsed*9+s.id,a=Math.sin(ph)*.6,b=Math.sin(ph-.9)*.55;if(w&&ow){w[0].rotation.z=a;w[1].rotation.z=-a;ow[0].rotation.z=b;ow[1].rotation.z=b;}o.position.y=1.95-Math.sin(ph)*.08;o.rotation.z=Math.sin(elapsed*2+s.id)*.08;}});
     mpStepBody(dt);if(!skipHit)mpHits();mpSendPose(false);
   }else{mpStepBody(dt);mpSendPose(false);}
   mpSyncAvatars();mpPoseAll(dt,atEnd?0:sample.speed,atEnd?.55:0);mpCam(dt,atEnd?0:sample.speed,MP.body?MP.body.y:0);
   if((MP.hudT||0)<performance.now()){MP.hudT=performance.now()+250;mpHud();}
 }
-function mpIdleFrame(dt){if(MP.obs&&MP.obs.length){clearObs();MP.obs=[];}if(MP.body){MP.body.y+=(0-MP.body.y)*Math.min(1,dt*8);MP.body.vy=0;MP.body.duck=0;}
+function mpIdleFrame(dt){if(MP.obs&&MP.obs.length){clearObs();MP.obs=[];}if(MP.paths&&MP.paths.length){const n=Math.max(1,mpPl(MP.room).length);if(MP.layKey!==n+':'+cam.aspect.toFixed(2))mpLayPaths(n);}if(MP.body){MP.body.y+=(0-MP.body.y)*Math.min(1,dt*8);MP.body.vy=0;MP.body.duck=0;}
   mpSyncAvatars();mpPoseAll(dt,0,.45);mpCam(dt,0,0);
   if((MP.hudT||0)<performance.now()){MP.hudT=performance.now()+400;mpHud();}
 }
@@ -1906,8 +1948,8 @@ async function mpOpenQuiz(){const r=MP&&MP.room;if(!MP||!r||r.phase==='quiz')ret
   }catch(e){console.error(e);if(MP)MP.opened=-1;}finally{if(MP)MP.opening=false;}
 }
 function mpMakeQ(g,qi){const t=P(openTopics(g)),lv=mpLv(qi);let q;for(let k=0;k<5;k++){q=t.f(lv);if(q&&q.w&&q.w.length===2)break;}
-  return {q:q.q,a:q.a,opts:shuf([q.a,...q.w]),lv,wr:!!q.wr,topic:t.n,time:(q.wr?WTIME:TIME[lv])+15,at:Date.now(),done:false};}
-function mpLeft(r){const q=r&&r.q;if(!q)return 0;const start=+q.at||(MP&&MP.seen&&MP.seen[r.qi])||+r.t||Date.now();return q.time-(Date.now()-start)/1000;}
+  return {q:q.q,a:q.a,opts:shuf([q.a,...q.w]),lv,wr:!!q.wr,topic:t.n,time:(q.wr?WTIME:TIME[lv])+15,at:Math.round(mpNow()),done:false};}
+function mpLeft(r){const q=r&&r.q;if(!q)return 0;const start=+q.at||mpNow();return q.time-(mpNow()-start)/1000;}
 function mpRender(){
   const r=MP.room;if(!r)return;
   if(mpInRun(r)){$('mp').innerHTML='';$('mp').classList.add('hidden');mpChrome(false);mpEnsureSession();mpHud();return;}
@@ -1966,10 +2008,10 @@ function mpTick(){
   const ps=mpPl(r),ans=(r.ans||{})[r.qi]||{},host=r.host===MP.pid,bk=(ps.find(([id])=>id!==r.host)||[])[0]===MP.pid;
   if(!host&&!bk)return;
   if(!q.done){if(MP.scored===r.qi)return;const all=r.mode==='coop'?!!ans[mpTurn(r,ps)[0]]:ps.every(([id])=>ans[id]);if(host?(all||left<=-1):left<=-6)mpScore();}
-  else if(Date.now()-(q.doneAt||0)>(host?1800:7000))mpNext();
+  else if(mpNow()-(q.doneAt||0)>(host?1800:7000))mpNext();
 }
 async function mpScore(){
-  const r=MP.room,q=r.q,ps=mpPl(r),ans=(r.ans||{})[r.qi]||{},up={'q/done':true,'q/doneAt':Date.now(),t:Date.now()},pts=q.wr?5:q.lv;MP.scored=r.qi;
+  const r=MP.room,q=r.q,ps=mpPl(r),ans=(r.ans||{})[r.qi]||{},up={'q/done':true,'q/doneAt':Math.round(mpNow()),t:Date.now()},pts=q.wr?5:q.lv;MP.scored=r.qi;
   if(r.mode==='coop'){const [id,p]=mpTurn(r,ps),a=ans[id];let sc=+r.score||0,st=+r.streak||0;
     if(a&&a.pick===q.a){st++;sc+=pts;if(st%3===0)sc+=2;up[`players/${id}/correct`]=(+p.correct||0)+1;}else st=0;up.score=sc;up.streak=st;}
   else ps.forEach(([id,p])=>{const a=ans[id];if(a&&a.pick===q.a){up[`players/${id}/correct`]=(+p.correct||0)+1;up[`players/${id}/score`]=(+p.score||0)+pts*10+Math.max(0,Math.round(10*(1-(a.ms||0)/1000/q.time)));}});
@@ -1985,7 +2027,7 @@ async function mpNext(){
 async function mpFinish(){
   if(!MP||MP.paid)return;MP.paid=true;const r=MP.room,p=(r.players||{})[MP.pid]||{},c=(+p.correct||0)*2;
   D.coins+=c;
-  const rk=mpPl(r).sort((a,b)=>(+b[1].score||0)-(+a[1].score||0)).findIndex(([id])=>id===MP.pid)+1,np=mpPl(r).length;
+  const rk=[...mpPl(r)].sort((a,b)=>(+b[1].score||0)-(+a[1].score||0)).findIndex(([id])=>id===MP.pid)+1,np=mpPl(r).length;
   D.mp=D.mp||{coop:0,battle:0,wins:0,best:0};if(r.mode==='coop'){D.mp.coop=(D.mp.coop||0)+1;D.mp.best=Math.max(D.mp.best||0,+r.score||0);}else{D.mp.battle=(D.mp.battle||0)+1;if(rk===1&&np>1)D.mp.wins=(D.mp.wins||0)+1;}
   const nbd=BADGES.filter(b=>b.mp&&!D.badges.includes(b.id)&&b.ok());nbd.forEach(b=>D.badges.push(b.id));save(1);
   MP.coinMsg=`🪙 你答啱 ${+p.correct||0} 題，得 ${c} 金幣`+(nbd.length?'<br>🏅 新徽章：'+nbd.map(b=>b.n).join('、')+'（商店有新嘢解鎖！）':'');
