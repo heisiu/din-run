@@ -476,7 +476,10 @@ const syStart=()=>{const d=new Date(),y=d.getMonth()>=8?d.getFullYear():d.getFul
 const curWeek=()=>Math.floor((new Date()-syStart())/864e5/7)+1;
 const adjW=w=>w+(w>24?(+A.cnyW||24)-24:0)+(w>30?(+A.easterW||30)-30:0);
 const topicDate=t=>{const w=wkOf(t);if(w==null)return unlockDate(t);const d=syStart();d.setDate(d.getDate()+(adjW(w)-1)*7);return d;};
-const openTopics=g=>{const all=T.filter(t=>t.g===g),now=new Date(),o=all.filter(t=>(U&&U.test)||g<D.grade||topicDate(t)<=now);return o.length?o:[all[0]];};
+const CH_MIN=3;
+const openTopics=g=>{const all=T.filter(t=>t.g===g),now=new Date();let o=all.filter(t=>(U&&U.test)||g<D.grade||topicDate(t)<=now);
+  if(!(U&&U.test)&&g>D.grade&&o.length<CH_MIN){const early=[...all].sort((a,b)=>topicDate(a)-topicDate(b)).slice(0,CH_MIN);o=all.filter(t=>o.includes(t)||early.includes(t));}
+  return o.length?o:[all[0]];};
 const REV={};let TOPEN=false;
 const revPool=g=>{const ot=openTopics(g),s=REV[g]||[],f=ot.filter(t=>s.includes(t.n));return f.length?f:ot;};
 const TN=['','熱身關','標準關','大師關'];
@@ -529,7 +532,7 @@ SHOP.push(
  {id:'white',cat:'skin',n:'雪白',c:0xf4f4f0,p:250,a:'exam1',w:0},
  {id:'black',cat:'skin',n:'黑曜石',c:0x2b2d31,p:320,a:'cny',w:3},
  {id:'rainbow',cat:'skin',n:'寶石藍綠',c:0x14b8a6,p:550,a:'easter',w:5,need:'s10'},
- {id:'time',cat:'item',e:'⏱️',n:'加時卡',p:35,d:'下一局每題多5秒'},
+ {id:'time',cat:'item',e:'⏱️',n:'加時卡',p:35,d:'下一局每題多5秒（連機只限合作）'},
  {id:'double',cat:'item',e:'✨',n:'雙倍金幣卡',p:60,d:'下一局金幣×2'},
  {id:'starter',cat:'pack',e:'🎁',n:'新手套裝',p:120,gives:['sunset','kid','orange'],d:'黃昏沙漠＋真鐸同學＋橙色'},
  {id:'cute',cat:'pack',e:'💗',n:'可愛套裝',p:300,a:'start',w:12,gives:['dawn','pink','boardP','kidG'],d:'清晨沙丘＋粉紅＋粉紅滑板＋女同學'},
@@ -571,7 +574,7 @@ const BADGES=[
  {id:'rich',n:'🪙 累積300金幣',ok:r=>D.coins>=300},
  {id:'sign7',n:'📅 連續簽到7日',ok:()=>(D.signStreak||0)>=7},
  {id:'mp1',mp:1,n:'🤝 完成第一次連機合作',ok:()=>((D.mp||{}).coop||0)>=1},
- {id:'team40',mp:1,n:'🌟 合作一局得40分或以上',ok:()=>((D.mp||{}).best||0)>=40},
+ {id:'team40',mp:1,n:'🌟 合作一局得30分或以上',ok:()=>((D.mp||{}).best||0)>=30},
  {id:'win1',mp:1,n:'⚔️ 對戰攞第一',ok:()=>((D.mp||{}).wins||0)>=1},
  {id:'win5',mp:1,n:'👑 對戰攞5次冠軍',ok:()=>((D.mp||{}).wins||0)>=5},
 ];
@@ -1049,7 +1052,7 @@ function start(){
   showCtrl(false);updHud();
 }
 const obstacles=[];
-function spawn(){const bird=G.qi>=2&&Math.random()<.4;const o=bird?birdMesh():CTH.g();o.userData.bird=bird;const first=!G.spawned;G.spawned=true;o.position.z=first?(G.grade<=2?-100:-86):-70;scene.add(o);obstacles.push(o);}
+function spawn(){const bird=G.qi>=2&&Math.random()<.4;const o=bird?birdMesh():CTH.g();o.userData.bird=bird;const first=!G.spawned;G.spawned=true;o.position.z=first?(G.grade<=2?-100:-86):-70;scene.add(o);obstacles.push(o);return bird;}
 function jump(){if(MP&&MP.running)return mpJump();if(!G||!G.on||G.paused)return;if(G.y<=0.001){G.vy=10.5;G.y=.001;G.duck=0;PS.land=0;sfx('jump');}else if(G.vy<0&&G.y<.9)G.jbuf=.15;}
 function duck(){if(MP&&MP.running)return mpDuck();if(G&&G.on&&!G.paused){G.duck=.7;G.jbuf=0;if(G.y>0)G.vy=-18;}}
 function ask(){
@@ -1143,7 +1146,7 @@ function update(dt){
       if(hit&&G.inv<=0&&G.shield){o.userData.done=1;G.shield=0;G.inv=1.3;PS.shake=.25;flash('🛡️ 護盾擋咗！','#2563eb');updHud();}
       else if(hit&&G.inv<=0){o.userData.done=1;G.lives--;G.inv=1.3;G.streak=0;G.speed*=.45;PS.shake=.4;sfx('hit');flash('💥 撞到喇！','#dc2626');updHud();if(G.lives<=0)return end();}}
     if(o.position.z>8){scene.remove(o);disposeGroup(o);obstacles.splice(i,1);}}
-  if(G.phase==='run'){G.spawnT-=dt;if(G.toSpawn>0&&G.spawnT<=0){spawn();G.toSpawn--;G.spawnT=(G.qi<1?2.2:Math.max(1.0,1.6-G.qi*.03))+Math.random()*(G.qi<1?.3:.5);}
+  if(G.phase==='run'){G.spawnT-=dt;if(G.toSpawn>0&&G.spawnT<=0){const b=spawn();G.toSpawn--;G.spawnT=(G.qi<1?2.2:Math.max(1.0,1.6-G.qi*.03))+Math.random()*(G.qi<1?.3:.5)+(G.pb!=null&&b!==G.pb?.45:0);G.pb=b;}
     if(G.toSpawn===0&&obstacles.length===0)ask();}
   else if(G.phase==='q'){const q=G.cur;q.left-=dt;const r=Math.max(0,q.left/q.time),tb=$('tbar'),c=r>.5?'bg-emerald-500':r>.25?'bg-amber-500':'bg-red-500';tb.style.transform='scaleX('+r.toFixed(3)+')';if(G.tbc!==c){G.tbc=c;tb.className='h-full w-full origin-left '+c;}if(q.left<=0)answer(null);}
   else if(G.phase==='cool'){G.cool-=dt;if(G.cool<=0){$('qbox').classList.add('hidden');showCtrl(false);G.phase='run';if(G.qi%5===0&&10+(G.qi-5)*.35<(SPCAP[G.grade]||18))setTimeout(()=>flash(10+G.qi*.35>=(SPCAP[G.grade]||18)?'⚡ 已到最高速度':'⚡ 加速！','#f97316'),950);G.toSpawn=2+Math.min(4,Math.floor(G.qi/3));G.spawnT=(G.qi<2?2.15:Math.max(1.0,1.6-G.qi*.03))+Math.random()*(G.qi<2?.35:.5);}}
@@ -1208,16 +1211,16 @@ function renderHome(){
     b.onclick=()=>{if(!ok){toast(U&&U.guest?'訪客只可以玩本級同挑戰上一年級':'只可以玩本級、溫習低年級同挑戰上一年級');return;}playGrade=g;renderHome();};
     $('gradeBtns').appendChild(b);}
   const m=modeOf(playGrade);
-  $('modeTip').innerHTML=(m==='本級'?'<span class="text-emerald-700 font-bold">📘 本級模式</span>':m==='溫習'?`<span class="text-sky-700 font-bold">🔁 溫習模式（P${playGrade} 全部課題已開放）</span>`:'<span class="text-purple-700 font-bold">🚀 挑戰模式（成績分開計）</span>')+`<div class="text-xs text-gray-500 mt-1">${D.grade>1?`溫習：可以玩 P1${D.grade>2?' 至 P'+(D.grade-1):''} 全部課題　`:''}${D.grade<6?`挑戰：只可以上一級 P${D.grade+1}`:''}</div>`;
+  $('modeTip').innerHTML=(m==='本級'?'<span class="text-emerald-700 font-bold">📘 本級模式</span>':m==='溫習'?`<span class="text-sky-700 font-bold">🔁 溫習模式（P${playGrade} 全部課題已開放）</span>`:`<span class="text-purple-700 font-bold">🚀 挑戰模式（成績分開計）</span><div class="text-[11px] text-purple-600">學年初都會預先開放 P${playGrade} 頭 ${CH_MIN} 個課題</div>`)+`<div class="text-xs text-gray-500 mt-1">${D.grade>1?`溫習：可以玩 P1${D.grade>2?' 至 P'+(D.grade-1):''} 全部課題　`:''}${D.grade<6?`挑戰：只可以上一級 P${D.grade+1}`:''}</div>`;
   const now=new Date();
-  const rv=m==='溫習',sel=REV[playGrade]||[];
-  $('topicList').innerHTML=(rv?`<div class="text-xs text-sky-700 font-bold mb-2">🔁 點選要溫嘅課題（唔揀＝全部課題隨機出）${sel.length?'・已揀 '+sel.length+' 個':''}</div>`:'')+T.filter(t=>t.g===playGrade).map(t=>{const d=topicDate(t),o=U.test||rv||d<=now;
+  const rv=m==='溫習',sel=REV[playGrade]||[],OS=new Set(openTopics(playGrade).map(t=>t.n));
+  $('topicList').innerHTML=(rv?`<div class="text-xs text-sky-700 font-bold mb-2">🔁 點選要溫嘅課題（唔揀＝全部課題隨機出）${sel.length?'・已揀 '+sel.length+' 個':''}</div>`:'')+T.filter(t=>t.g===playGrade).map(t=>{const d=topicDate(t),o=U.test||rv||OS.has(t.n);
     const tv=(D.tier||{})[t.n]||2,tc=['','bg-sky-100 text-sky-700','bg-emerald-100 text-emerald-700','bg-violet-100 text-violet-700'][tv];
     if(rv){const on=sel.includes(t.n);return `<button data-rv="${t.n}" class="btn w-full flex items-center gap-2 py-2 px-2 mb-1 rounded-xl border-2 text-left ${on?'bg-sky-50 border-sky-400':'bg-white border-[#efe7d8]'}"><span class="w-5 text-center">${on?'☑️':'⬜'}</span><span class="flex-1 min-w-0 font-semibold">${t.n}</span><span class="chip ${tc}">${TN[tv]}</span></button>`;}
     return `<div class="flex items-center gap-2 py-1.5 border-b border-[#f1eadc] last:border-0 ${o?'':'opacity-60'}"><span class="w-5 text-center">${o?'✅':'🔒'}</span><span class="flex-1 min-w-0 ${o?'text-[#2d3526] font-semibold':'text-gray-500'}">${t.n}</span>${o?`<span class="chip ${tc}">${TN[tv]}</span>`:`<span class="chip bg-gray-100 text-gray-500">${d.getMonth()+1}月${d.getDate()}日開放</span>`}</div>`;}).join('')+`<div class="text-[11px] text-gray-500 pt-2">📅 今日係學年第 ${curWeek()} 周</div>`+
     (!U.test&&!rv&&T.filter(t=>t.g===playGrade).every(t=>topicDate(t)>now)?'<div class="text-xs text-amber-700">（未到開放日期，暫時先出第一個課題）</div>':'');
   document.querySelectorAll('[data-rv]').forEach(b=>b.onclick=()=>{const s=REV[playGrade]=REV[playGrade]||[],n=b.dataset.rv,i=s.indexOf(n);if(i>=0)s.splice(i,1);else s.push(n);renderHome();});
-  const allT=T.filter(t=>t.g===playGrade),oc=allT.filter(t=>U.test||rv||topicDate(t)<=now).length;
+  const allT=T.filter(t=>t.g===playGrade),oc=allT.filter(t=>U.test||rv||OS.has(t.n)).length;
   $('tpSum').textContent=TOPEN?'':rv?(sel.length?`已揀 ${sel.length} 個課題`:'全部課題隨機出'):`已開放 ${oc}／${allT.length} 個`;
   $('topicList').classList.toggle('hidden',!TOPEN);
   $('tpTog').textContent=TOPEN?'收起 ▲':rv?'揀課題 ▼':'顯示進度 ▼';
@@ -1460,9 +1463,9 @@ function openRec2(){
      (last.length?`<div class="flex items-end gap-1 h-40 border-b border-[#e3d8c3] px-1">${last.map(x=>{const v=val(x);return `<div class="flex-1 flex flex-col items-center justify-end h-full"><div class="text-[10px] text-gray-600">${v}${isA?'%':''}</div><div class="w-full rounded-t ${x.mode==='挑戰'?'bg-violet-400':x.mode==='溫習'?'bg-sky-400':'bg-emerald-500'}" style="height:${Math.max(3,v/mxv*85)}%"></div></div>`;}).join('')}</div><div class="flex justify-between text-[10px] text-gray-400 mt-1"><span>較早</span><span>最近</span></div><div class="text-xs text-gray-500 mt-1">綠＝本級　藍＝溫習　紫＝挑戰</div>`:'<div class="text-gray-400 py-8 text-center">P'+g+' 未有紀錄，玩完一局就會見到進步圖</div>')+
      `<div class="mt-3 rounded-2xl bg-emerald-50 border border-emerald-100 p-3 text-sm">📈 ${msg}</div><div class="sec mt-4">🏆 最高分</div>${bests}`;
   }else if(recT==='topic'){
-    const tp=D.tp||{},now=new Date(),ts=T.filter(t=>t.g===g);
+    const tp=D.tp||{},now=new Date(),ts=T.filter(t=>t.g===g),OSr=new Set(openTopics(g).map(t=>t.n));
     const weak=ts.filter(t=>(tp[t.n]||{}).t>=5).sort((a,b)=>tp[a.n].c/tp[a.n].t-tp[b.n].c/tp[b.n].t).filter(t=>tp[t.n].c/tp[t.n].t<.8).slice(0,3).map(t=>t.n);
-    const rows=ts.map(t=>{const s=tp[t.n],open=(U&&U.test)||g<D.grade||topicDate(t)<=now,tv=(D.tier||{})[t.n]||2,tc=['','bg-sky-100 text-sky-700','bg-emerald-100 text-emerald-700','bg-violet-100 text-violet-700'][tv];
+    const rows=ts.map(t=>{const s=tp[t.n],open=OSr.has(t.n),tv=(D.tier||{})[t.n]||2,tc=['','bg-sky-100 text-sky-700','bg-emerald-100 text-emerald-700','bg-violet-100 text-violet-700'][tv];
       if(!open)return `<div class="flex items-center gap-2 py-2 border-b opacity-50"><span>🔒</span><span class="flex-1 text-sm">${t.n}</span><span class="chip bg-gray-100 text-gray-500">未開放</span></div>`;
       if(!s||!s.t)return `<div class="flex items-center gap-2 py-2 border-b"><span>⚪</span><span class="flex-1 text-sm">${t.n}</span><span class="chip bg-gray-100 text-gray-500">未練習</span></div>`;
       const p=Math.round(s.c/s.t*100),bc=p>=80?'bg-emerald-500':p>=60?'bg-amber-400':'bg-rose-500';
@@ -1652,8 +1655,10 @@ const mpLv=qi=>qi<6?1:qi<14?2:3;
 const MPN={coop:'🤝 連機合作',battle:'⚔️ 連機對戰'};
 const MPL=new WeakMap();
 const mpPl=r=>{if(!r)return [];let v=MPL.get(r);if(!v){v=Object.entries(r.players||{}).sort((a,b)=>((a[1].j||0)-(b[1].j||0))||(a[0]<b[0]?-1:a[0]>b[0]?1:0));MPL.set(r,v);}return v;};
-const mpTurn=(r,ps)=>(r.q&&r.q.who&&ps.find(([id])=>id===r.q.who))||ps[r.qi%ps.length];
-const mpNextWho=(r,ps)=>{const ids=ps.map(x=>x[0]),ord=(Array.isArray(r.order)&&r.order.length?r.order:ids),i=ord.indexOf(r.q&&r.q.who);for(let k=1;k<=ord.length;k++){const id=ord[(i+k+ord.length)%ord.length];if(ids.includes(id))return id;}return ids[0];};
+const mpOut=r=>(r&&r.out)||{};
+const mpAlive=(r,ps)=>{const o=mpOut(r),a=ps.filter(([id])=>!o[id]);return a.length?a:ps;};
+const mpTurn=(r,ps)=>{const al=mpAlive(r,ps);return (r.q&&r.q.who&&ps.find(([id])=>id===r.q.who))||al[r.qi%al.length];};
+const mpNextWho=(r,ps)=>{const o=mpOut(r),all0=ps.map(x=>x[0]),al=all0.filter(id=>!o[id]),ids=al.length?al:all0,ord=(Array.isArray(r.order)&&r.order.length?r.order:all0),i=ord.indexOf(r.q&&r.q.who);for(let k=1;k<=ord.length;k++){const id=ord[(i+k+ord.length)%ord.length];if(ids.includes(id))return id;}return ids[0];};
 const mpShow=h=>{$('mp').innerHTML=h;$('mp').classList.remove('hidden');};
 const mpBusy=t=>{const m=$('mpMsg');if(!m)return;m.innerHTML=t?`<div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-extrabold text-base leading-relaxed px-3 py-3">${esc(t)}</div>`:'';};
 const mpJoinRefuse=r=>{if(!r||Date.now()-(+r.t||0)>6e5)return '搵唔到呢間房，或者已經過期';if(r.state==='end')return '呢間房已經完咗。請開一間新房。';if(r.state!=='wait')return '呢間房已經開始咗，唔可以中途加入。';return '';};
@@ -1673,7 +1678,9 @@ function mpMenu(m=''){
    <li>🤝 合作：輪流答，每人一題，全隊一個分數</li>
    <li>⚔️ 對戰：同一題一齊答，又快又啱分數更高</li>
    <li>📝 每局 20 題，全房題目一樣：第1–6題熱身關、第7–14題標準關、第15–20題大師關</li>
-   <li>💚 答錯唔扣分。每人 3 條命，同單人一樣，最後一條命撞沒就完局，唔使答滿 20 題</li>
+   <li>💚 答錯唔扣分。每人 3 條命，命用晒就變 👻 觀戰（合作唔會再輪到你答，對戰唔可以再答）；全部人都出局先完局</li>
+   <li>⚠️ 提早完局冇「完成20題＋10分」獎勵，亦唔會上合作排行榜</li>
+   <li>🎒 可以用道具：🛡️ 護盾擋一次、💡 提示卡多1次提示（得分減半）、✨ 雙倍金幣；⏱️ 加時卡只限合作</li>
    <li>👥 只限同年級（可以跨班），每房最多 4 人；房間閒置 10 分鐘會自動失效</li>
   </ul></div>`);
   $('mpX').onclick=mpQuit;
@@ -1752,6 +1759,9 @@ function mpTrack(seed,grade,qi,n){
         spawned++;spawnT=.55+rnd()*1.85;
       }
     }
+    spawns.forEach(s=>{s.arr=s.dist0-s.z0;});spawns.sort((a,b)=>a.arr-b.arr);
+    for(let k=1;k<spawns.length;k++){const p=spawns[k-1],s=spawns[k],need=tgt*(p.bird!==s.bird?1.5:1.05)+2;if(s.arr<p.arr+need){s.arr=p.arr+need;s.dist0=s.arr+s.z0;}}
+    spawns.forEach((s,k)=>{s.id=lane*10+k;});
     let laneDur=horizon;
     for(let k=0;k<dists.length;k++){const d=dists[k];if(spawns.length&&spawns.every(s=>s.z0+(d-s.dist0)>8)){laneDur=k*dt;break;}}
     if(laneDur>dur)dur=laneDur;
@@ -1816,12 +1826,17 @@ function mpBindLeave(){const b=$('bPause');if(!b)return;b.textContent='↩';b.se
 function mpUnbindLeave(){const b=$('bPause');if(!b)return;b.textContent='⏸';b.setAttribute('aria-label','暫停');b.onclick=pauseGame;}
 function mpAskQuit(){if(!MP||!MP.room)return mpQuit();const host=MP.room.host===MP.pid&&MP.room.state!=='end';if(confirm(host?'離開房間？你係房主，離開會解散成間房。':'離開房間？'))mpQuit();}
 function mpEnsureSession(){if(!MP)return;
-  if(!MP.session){MP.session=true;MP.avs={};MP.remotes=[];MP.moves=MP.moves||{};MP.body={y:0,vy:0,duck:0,lives:3,inv:0,jbuf:0};MP.ph=0;MP.camInit=false;MP.built=null;MP.atSafe=false;MP.hudLabel=null;
+  if(!MP.session){MP.session=true;MP.avs={};MP.remotes=[];MP.moves=MP.moves||{};MP.body={y:0,vy:0,duck:0,lives:3,inv:0,jbuf:0,shield:0};if(!MP.itemsUsed){MP.itemsUsed=true;mpUseItems();}MP.ph=0;MP.camInit=false;MP.built=null;MP.atSafe=false;MP.hudLabel=null;
     ['home','over','pause','login','qbox'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
     $('hud').classList.remove('hidden');setScene('desert');rig.visible=true;board.visible=false;if(typeof beast!=='undefined'&&beast)beast.visible=false;if(riderObj)riderObj.visible=false;dino.visible=true;mpBindLeave();last=performance.now();}
   const run=mpInRun(MP.room);
   MP.running=run;$('hud').classList.remove('hidden');$('ctrl').classList.toggle('hidden',!run);if(run)showCtrl(false);
 }
+function mpUseItems(){D.items=D.items||{};const r=MP.room||{},use=k=>{if((D.items[k]||0)>0){D.items[k]--;return 1;}return 0;};
+  const s=use('shield'),h=use('hint'),d=use('double'),t=r.mode==='coop'?use('time'):0;
+  MP.body.shield=s;MP.hints=1+h;MP.dbl=d;MP.hintQ={};
+  if(t)fb(`rooms/${MP.code}/players/${encodeURIComponent(MP.pid)}/xt`,'PUT',1).catch(e=>console.error(e));
+  if(s||h||d||t){save();toast('已使用道具：'+[s&&'🛡️ 護盾',h&&'💡 提示卡',d&&'✨ 雙倍金幣',t&&'⏱️ 加時卡'].filter(Boolean).join('、'));}}
 function mpShutdownVisual(){if(!MP||!MP.session)return;MP.session=false;MP.running=false;clearObs();(MP.remotes||[]).forEach(mpDisposeRemote);MP.remotes=[];MP.avs={};
   if(RIG.tag){try{dino.remove(RIG.tag);}catch(e){}mpDisposeTag(RIG.tag);RIG.tag=null;RIG.sig=null;}
   dino.position.set(0,0,0);dino.scale.set(1,1,1);dino.visible=true;rig.scale.set(1,1,1);rig.rotation.set(0,0,0);
@@ -1836,11 +1851,11 @@ function mpGone(){if(MP&&MP.gone)return;if(MP)MP.gone=true;mpShutdownVisual();if
   if($('mpX'))$('mpX').onclick=mpQuit;}
 function mpChrome(live){$('mp').classList.toggle('mp-live',!!live);$('mp').classList.toggle('ov',!live);}
 function mpHud(){const r=MP&&MP.room;if(!r||!$('lives'))return;const b=MP.body||{lives:3};
-  $('lives').textContent=b.lives>0?'❤️'.repeat(Math.min(3,b.lives))+'🤍'.repeat(Math.max(0,3-b.lives)):'👻';
+  $('lives').textContent=(b.lives>0?'❤️'.repeat(Math.min(3,b.lives))+'🤍'.repeat(Math.max(0,3-b.lives)):'👻')+(b.shield&&b.lives>0?' 🛡️':'');
   const me=(r.players||{})[MP.pid]||{};$('score').textContent=r.mode==='battle'?(+me.score||0):(+r.score||0);
   const label=(+r.qi+1)+'/20';
   if(MP.hudLabel!==label){MP.hudLabel=label;const coin=$('hudCoin');if(coin)coin.innerHTML='🏁 <span id="gcoin">'+label+'</span>';}
-  if($('streak'))$('streak').textContent=r.phase==='quiz'?(r.mode==='coop'?'🤝 呢題輪流答・全隊計分':'⚔️ 呢題一齊作答・快又啱更高分'):(MP.atSafe?'🏁 安全區！等呢題出現':'⬆ 跳　⬇ 踎　去到安全區就答第 '+(+r.qi+1)+' 題');
+  if($('streak'))$('streak').textContent=r.phase==='quiz'?(r.mode==='coop'?'🤝 呢題輪流答・全隊計分':'⚔️ 呢題一齊作答・快又啱更高分'):(b.lives<=0?'👻 你出局咗，觀戰緊隊友':MP.atSafe?'🏁 安全區！等呢題出現':'⬆ 跳　⬇ 踎　去到安全區就答第 '+(+r.qi+1)+' 題');
   const who=$('mpWho');if(who){who.classList.remove('hidden');who.textContent=mpPl(r).map(([id,p])=>{const nm=id===MP.pid?'你':String(shortWho(p.name)||'').replace(/^P\d\s*/,'');const lv=id===MP.pid?(MP.body?MP.body.lives:3):(MP.moves&&MP.moves[id]?+MP.moves[id].L:3);return nm+' '+(lv<=0?'👻':'❤'+lv);}).join('　');}
 }
 function mpSyncAvatars(){const ps=mpPl(MP.room),keep={};
@@ -1907,11 +1922,15 @@ function mpBuildCourse(track){clearObs();MP.obs=[];const n=track.n||(track.lanes
 }
 function mpHits(){const b=MP.body;if(!b||b.lives<=0||b.inv>0)return;const lane=Math.max(0,mpPl(MP.room).findIndex(([id])=>id===MP.pid));
   for(const it of MP.obs||[]){const o=it.o;if(o.userData.lane!==lane||o.userData.done)continue;if(Math.abs(o.position.z)<.7){const hit=o.userData.bird?b.duck<=0:b.y<1.3;
+    if(hit&&b.shield){o.userData.done=1;b.shield=0;b.inv=1.3;PS.shake=.25;flash('🛡️ 護盾擋咗！','#2563eb');mpHud();return;}
     if(hit){o.userData.done=1;b.lives--;b.inv=1.3;PS.shake=.4;sfx('hit');flash(b.lives>0?'💥 撞到喇！':'💥 生命用晒','#dc2626');mpSendPose(true);mpHud();if(b.lives<=0)mpLivesOut();return;}}}
 }
 async function mpLivesOut(){if(!MP||MP.outing)return;const r=MP.room;if(!r||r.state!=='play')return;MP.outing=true;
-  try{const fresh=await fb('rooms/'+MP.code);if(!MP||!fresh||fresh.state!=='play')return;
-    await fb('rooms/'+MP.code,'PATCH',{state:'end',why:'lives',whoOut:MP.pid,answered:Math.max(0,+fresh.qi||0),t:Date.now()});
+  try{await fb(`rooms/${MP.code}/out/${encodeURIComponent(MP.pid)}`,'PUT',true);
+    const fresh=await fb('rooms/'+MP.code);if(!MP||!fresh||fresh.state!=='play')return;
+    const o=mpOut(fresh),ps=mpPl(fresh);
+    if(ps.every(([id])=>o[id]))await fb('rooms/'+MP.code,'PATCH',{state:'end',why:'lives',whoOut:MP.pid,answered:Math.max(0,+fresh.qi||0),t:Date.now()});
+    else flash('👻 你出局咗，可以繼續睇隊友跑','#6b7280');
   }catch(e){console.error(e);if(MP)MP.outing=false;}
 }
 function mpRunFrame(dt){const r=MP.room,track=mpTrackFor(r);if(!track||!(+r.runAt))return;
@@ -1943,7 +1962,9 @@ function mpRunAuthority(){const r=MP.room;if(!r||(r.phase==='quiz'&&mpHasQ(r))||
 }
 async function mpOpenQuiz(){const r=MP&&MP.room;if(!MP||!r||r.phase==='quiz')return;if(MP.opening)return;MP.opening=true;MP.opened=+r.qi||0;
   try{const fresh=await fb('rooms/'+MP.code);if(!MP||!fresh||fresh.state!=='play'||fresh.phase==='quiz'||fresh.q)return;
-    const ps=mpPl(fresh),q=mpMakeQ(+fresh.g,+fresh.qi||0);q.who=fresh.who||(ps[0]&&ps[0][0]);
+    const ps=mpPl(fresh),q=mpMakeQ(+fresh.g,+fresh.qi||0);let who=fresh.who||(ps[0]&&ps[0][0]);const fo=mpOut(fresh);
+    if(fo[who]){const al=ps.filter(([id])=>!fo[id]);if(al.length){const ord=Array.isArray(fresh.order)&&fresh.order.length?fresh.order:ps.map(x=>x[0]),i=ord.indexOf(who);who=al[0][0];for(let k=1;k<=ord.length;k++){const id=ord[(i+k+ord.length)%ord.length];if(al.some(([x])=>x===id)){who=id;break;}}}}
+    q.who=who;if(fresh.mode==='coop'){const wp=(fresh.players||{})[who];if(wp&&wp.xt)q.time+=5;}
     await fb('rooms/'+MP.code,'PATCH',{phase:'quiz',qi:+fresh.qi||0,q,t:Date.now()});
   }catch(e){console.error(e);if(MP)MP.opened=-1;}finally{if(MP)MP.opening=false;}
 }
@@ -1962,40 +1983,41 @@ function mpRender(){
     const ready=ps.length>=2||!!(U&&U.test);
     const startLabel=ready?'▶ 一齊起跑':'▶ 開始（最少2人）';
     const hint=ps.length>=4?'':ps.length>=2?`<div class="text-[11px] text-center text-gray-400 mt-1">仲可以加入，最多 4 人。房號 <b>${MP.code}</b></div>`:`<div class="text-xs text-center text-gray-500 mt-1">叫同學輸入房號 <b>${MP.code}</b> 加入</div>`;
-    h+=`<div class="font-bold mt-2">隊員（${ps.length}/4）</div>${list}<div class="text-xs text-center text-emerald-800 font-bold mt-2">每題大家都一齊跑去安全區，答完再跑下一題。每人 3 條命，撞完就完局，唔使答滿 20 題</div>`+(host?`<button id="mpGo" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-2xl py-3" ${ready?'':'disabled style="opacity:.4"'}>${startLabel}</button>${hint}`:'<div class="text-center text-gray-500 mt-3">等房主開始…</div>');
+    h+=`<div class="font-bold mt-2">隊員（${ps.length}/4）</div>${list}<div class="text-xs text-center text-emerald-800 font-bold mt-2">每題大家都一齊跑去安全區，答完再跑下一題。每人 3 條命，命用晒變觀戰，全部人出局先完局</div>`+(host?`<button id="mpGo" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-2xl py-3" ${ready?'':'disabled style="opacity:.4"'}>${startLabel}</button>${hint}`:'<div class="text-center text-gray-500 mt-3">等房主開始…</div>');
     mpChrome(false);
   }else if(r.state==='play'&&mpHasQ(r)){
     mpEnsureSession();if(MP.body){MP.body.y=0;MP.body.vy=0;MP.body.duck=0;}MP.running=false;$('ctrl').classList.add('hidden');mpHud();
     const q=r.q,qi=r.qi;if(MP.seen[qi]==null)MP.seen[qi]=Date.now();
-    const turn=r.mode==='coop'?mpTurn(r,ps):null,ans=(r.ans||{})[qi]||{},mine=r.mode==='battle'||(turn&&turn[0]===me),myA=r.mode==='coop'&&turn?ans[turn[0]]:ans[me],done=q.done;
+    const turn=r.mode==='coop'?mpTurn(r,ps):null,ans=(r.ans||{})[qi]||{},ghost=!!mpOut(r)[me],mine=(r.mode==='battle'&&!ghost)||(turn&&turn[0]===me),myA=r.mode==='coop'&&turn?ans[turn[0]]:ans[me],done=q.done;
     const left=mpLeft(r),pct=done?0:Math.max(0,Math.min(1,left/(+q.time||1))),sec=done?0:Math.max(0,Math.ceil(left));
     const barC=pct>.5?'bg-emerald-500':pct>.25?'bg-amber-500':'bg-red-500',secC=sec<=5?'text-red-600':sec<=10?'text-amber-700':'text-emerald-700';
     h+=`<div class="text-center text-xs font-bold text-emerald-700">${qi>=19?'🏁 安全區・最後一題':'🏁 安全區・答完呢題再一齊跑'}</div><div class="flex justify-between text-sm font-bold"><span>第 ${qi+1}/20 題</span><span>${r.mode==='coop'?'⭐ 全隊 '+(+r.score||0)+' 分':''}</span></div>
     <div class="text-xs text-white bg-[#3b4632] rounded-full px-3 py-1 inline-block mt-1 max-w-full truncate">${esc(q.topic)}｜${TN[q.lv]||''}${q.wr?'・筆算':''}</div>
     <div class="text-3xl font-extrabold text-center py-3">${html(esc(qLine(q.q)))}</div>
     <div class="flex items-center gap-2"><div class="flex-1 h-3 bg-gray-200 rounded-full overflow-hidden"><div id="mpBar" class="h-full ${barC}" style="width:${(pct*100).toFixed(1)}%"></div></div><div id="mpSec" class="min-w-[3.2rem] text-right text-lg font-black tabular-nums ${secC}">${sec}秒</div></div><div id="mpWait" class="text-center text-xs text-amber-700 min-h-[16px] mt-1"></div>
-    <div class="text-center text-sm my-2 font-bold ${mine?'text-emerald-700':'text-gray-500'}">${done?(myA&&myA.pick===q.a?'✅ 答啱！':'正確答案已經標咗綠色'):r.mode==='coop'?(mine?'輪到你答！':'輪到 '+esc(shortWho(turn[1].name))+' 答，可以口頭幫手'):(ans[me]?'已作答，等其他同學…':'快啲揀答案！')}</div>
-    <div class="grid grid-cols-3 gap-2">${(q.opts||[]).map(o=>{let c='bg-white border-[#c9a46a]';if(done&&o===q.a)c='bg-emerald-400 border-emerald-600';else if(myA&&myA.pick===o)c=done?'bg-red-400 border-red-600':'bg-sky-200 border-sky-400';return `<button data-op="${esc(o)}" class="btn ${c} text-xl font-extrabold rounded-2xl py-4 shadow border-b-[6px]" ${(!mine||ans[me]||done)?'disabled':''}>${html(esc(o))}</button>`;}).join('')}</div>
+    <div class="text-center text-sm my-2 font-bold ${mine?'text-emerald-700':'text-gray-500'}">${done?(myA&&myA.pick===q.a?'✅ 答啱！':'正確答案已經標咗綠色'):r.mode==='coop'?(mine?'輪到你答！':'輪到 '+esc(shortWho(turn[1].name))+' 答，可以口頭幫手'):(ghost?'👻 你已出局，觀戰中':ans[me]?'已作答，等其他同學…':'快啲揀答案！')}</div>
+    ${mine&&!ans[me]&&!done&&(MP.hints||0)>0&&!(MP.hintQ&&MP.hintQ[qi]!=null)?`<button id="mpHint" class="btn w-full mb-2 bg-yellow-300 text-amber-900 font-bold rounded-xl py-2 text-sm">💡 用提示（剩 ${MP.hints} 次）・刪走一個錯答案，今題得分減半</button>`:''}<div class="grid grid-cols-3 gap-2">${(q.opts||[]).map(o=>{const cut=!!(MP.hintQ&&MP.hintQ[qi]===o);let c='bg-white border-[#c9a46a]';if(done&&o===q.a)c='bg-emerald-400 border-emerald-600';else if(myA&&myA.pick===o)c=done?'bg-red-400 border-red-600':'bg-sky-200 border-sky-400';return `<button data-op="${esc(o)}" class="btn ${c} text-xl font-extrabold rounded-2xl py-4 shadow border-b-[6px]" ${(!mine||ans[me]||done||cut)?'disabled':''} ${cut?'style="opacity:.25"':''}>${html(esc(o))}</button>`;}).join('')}</div>
     <div class="mt-3 text-sm">${list}</div>`;
     mpChrome(true);
   }else if(r.state==='end'){
     mpShutdownVisual();mpChrome(false);
     const ps2=[...ps].sort((a,b)=>r.mode==='battle'?(+b[1].score||0)-(+a[1].score||0):(+b[1].correct||0)-(+a[1].correct||0));
     const livesOut=r.why==='lives',doneN=livesOut?Math.max(0,+r.answered||+r.qi||0):20,outName=shortWho(((r.players||{})[r.whoOut]||{}).name||'');
-    h+=livesOut?`<div class="text-center text-4xl mt-2">💥</div><div class="text-center text-2xl font-black">生命用晒</div><div class="text-xs text-center text-gray-500">${outName?esc(outName)+' 撞到最後一條命。':''}同單人一樣，3 條命用完就完局，已答 ${doneN} 題，唔使答滿 20 題。</div>`:(`<div class="text-center text-4xl mt-2">🏁</div>`+(r.mode==='coop'?`<div class="text-center text-2xl font-black">全隊 ${+r.score||0} 分</div><div class="text-xs text-center text-gray-500">已計完成20題＋10分${ps.every(([,p])=>(+p.correct||0)>0)?'、全員都答啱過＋5分':''}</div>`:'<div class="text-center text-2xl font-black">對戰結果</div>'))+
+    h+=(livesOut?`<div class="text-center text-4xl mt-2">💥</div><div class="text-center text-2xl font-black">${ps.length>1?'全隊生命用晒':'生命用晒'}</div><div class="text-xs text-center text-gray-500">${ps.length>1?'全部人都出局咗':(outName?esc(outName)+' 撞到最後一條命':'')}，已答 ${doneN} 題。</div><div class="text-xs text-center text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mt-2">提早完局冇「完成20題＋10分」獎勵${r.mode==='coop'?'，亦唔會上合作排行榜':''}；答啱嘅題目照樣有金幣。</div>`:(`<div class="text-center text-4xl mt-2">🏁</div>`+(r.mode==='coop'?`<div class="text-center text-2xl font-black">全隊 ${+r.score||0} 分</div><div class="text-xs text-center text-gray-500">已計完成20題＋10分${ps.every(([,p])=>(+p.correct||0)>0)?'、全員都答啱過＋5分':''}</div>`:'<div class="text-center text-2xl font-black">對戰結果</div>')))+
     `<div class="mt-2">${ps2.map(([id,p],i)=>`<div class="flex justify-between gap-2 border-b py-2 ${id===me?'font-bold':''}"><span class="min-w-0">${r.mode==='battle'?(['🥇','🥈','🥉'][i]||i+1)+' ':''}${esc(shortWho(p.name))}</span><span class="shrink-0">答啱 ${+p.correct||0}${r.mode==='battle'?'・'+(+p.score||0)+' 分':''}</span></div>`).join('')}</div>
     <div class="text-center text-amber-700 font-bold mt-2">${MP.coinMsg||''}</div><div class="text-sm mt-3">${MP.tb||''}</div><button id="mpBack" class="btn w-full mt-3 bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button>`;
   }
   mpShow(h+'</div>');
   if($('mpX'))$('mpX').onclick=r.state==='play'?mpAskQuit:mpQuit;if($('mpBack'))$('mpBack').onclick=mpQuit;if($('mpGo'))$('mpGo').onclick=mpStart;
-  document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>mpAnswer(b.dataset.op));
+  document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>mpAnswer(b.dataset.op));if($('mpHint'))$('mpHint').onclick=mpUseHint;
   if(r.state==='end')mpFinish();
 }
 async function mpStart(){const r=MP.room;MP.scored=-1;MP.nexted=-1;MP.opened=-1;
   const bad=mpPl(r).filter(([,p])=>p.g!=null&&+p.g!==+r.g);if(bad.length){alert('有同學唔係 P'+r.g+'，唔可以開始：'+bad.map(([,p])=>shortWho(p.name)).join('、'));return;}
   const ps0=mpPl(r);try{await fb('rooms/'+MP.code,'PATCH',{state:'play',phase:'run',qi:0,seed:1+Math.floor(Math.random()*1e9),runAt:{'.sv':'timestamp'},who:ps0[0][0],q:null,order:ps0.map(x=>x[0]),score:0,streak:0,ans:null,st:Date.now(),t:Date.now()});}catch(e){console.error(e);}}
 async function mpAnswer(o){const r=MP&&MP.room;if(!r||r.state!=='play'||r.phase==='run'||!r.q)return;const qi=r.qi;if(MP.pick[qi])return;MP.pick[qi]=o;
-  try{await fb(`rooms/${MP.code}/ans/${qi}/${encodeURIComponent(MP.pid)}`,'PUT',{pick:o,ms:Date.now()-MP.seen[qi]});}catch(e){console.error(e);MP.pick[qi]=null;}}
+  try{await fb(`rooms/${MP.code}/ans/${qi}/${encodeURIComponent(MP.pid)}`,'PUT',{pick:o,ms:Date.now()-MP.seen[qi],h:MP.hintQ&&MP.hintQ[qi]!=null?1:0});}catch(e){console.error(e);MP.pick[qi]=null;}}
+function mpUseHint(){const r=MP&&MP.room;if(!r||!r.q||r.q.done||(MP.hints||0)<=0)return;const qi=r.qi;MP.hintQ=MP.hintQ||{};if(MP.hintQ[qi]!=null)return;const w=(r.q.opts||[]).filter(o=>o!==r.q.a);if(!w.length)return;MP.hintQ[qi]=P(w);MP.hints--;mpRender();}
 function mpTick(){
   if(!MP||!MP.room)return;const r=MP.room;if(r.state!=='play')return;
   if(!(r.phase==='quiz'&&mpHasQ(r)))return mpRunAuthority();
@@ -2007,14 +2029,14 @@ function mpTick(){
   const wt=$('mpWait');if(wt)wt.textContent=(!q.done&&left<-2)?'⏳ 等緊房主部機回應…（超過幾秒會由隊友接手）':'';
   const ps=mpPl(r),ans=(r.ans||{})[r.qi]||{},host=r.host===MP.pid,bk=(ps.find(([id])=>id!==r.host)||[])[0]===MP.pid;
   if(!host&&!bk)return;
-  if(!q.done){if(MP.scored===r.qi)return;const all=r.mode==='coop'?!!ans[mpTurn(r,ps)[0]]:ps.every(([id])=>ans[id]);if(host?(all||left<=-1):left<=-6)mpScore();}
+  if(!q.done){if(MP.scored===r.qi)return;const all=r.mode==='coop'?!!ans[mpTurn(r,ps)[0]]:mpAlive(r,ps).every(([id])=>ans[id]);if(host?(all||left<=-1):left<=-6)mpScore();}
   else if(mpNow()-(q.doneAt||0)>(host?1800:7000))mpNext();
 }
 async function mpScore(){
   const r=MP.room,q=r.q,ps=mpPl(r),ans=(r.ans||{})[r.qi]||{},up={'q/done':true,'q/doneAt':Math.round(mpNow()),t:Date.now()},pts=q.wr?5:q.lv;MP.scored=r.qi;
   if(r.mode==='coop'){const [id,p]=mpTurn(r,ps),a=ans[id];let sc=+r.score||0,st=+r.streak||0;
-    if(a&&a.pick===q.a){st++;sc+=pts;if(st%3===0)sc+=2;up[`players/${id}/correct`]=(+p.correct||0)+1;}else st=0;up.score=sc;up.streak=st;}
-  else ps.forEach(([id,p])=>{const a=ans[id];if(a&&a.pick===q.a){up[`players/${id}/correct`]=(+p.correct||0)+1;up[`players/${id}/score`]=(+p.score||0)+pts*10+Math.max(0,Math.round(10*(1-(a.ms||0)/1000/q.time)));}});
+    if(a&&a.pick===q.a){st++;sc+=a.h?Math.ceil(pts/2):pts;if(st%3===0)sc+=2;up[`players/${id}/correct`]=(+p.correct||0)+1;}else st=0;up.score=sc;up.streak=st;}
+  else ps.forEach(([id,p])=>{const a=ans[id];if(a&&a.pick===q.a){up[`players/${id}/correct`]=(+p.correct||0)+1;up[`players/${id}/score`]=(+p.score||0)+(a.h?Math.ceil(pts*5):pts*10)+Math.max(0,Math.round(10*(1-(a.ms||0)/1000/q.time)));}});
   try{await fb('rooms/'+MP.code,'PATCH',up);}catch(e){console.error(e);MP.scored=-1;}
 }
 async function mpNext(){
@@ -2025,12 +2047,12 @@ async function mpNext(){
   MP.opened=-1;try{await fb('rooms/'+MP.code,'PATCH',{qi,phase:'run',who:mpNextWho(r,mpPl(r)),q:null,runAt:{'.sv':'timestamp'},t:Date.now()});}catch(e){console.error(e);MP.nexted=-1;}
 }
 async function mpFinish(){
-  if(!MP||MP.paid)return;MP.paid=true;const r=MP.room,p=(r.players||{})[MP.pid]||{},c=(+p.correct||0)*2;
+  if(!MP||MP.paid)return;MP.paid=true;const r=MP.room,p=(r.players||{})[MP.pid]||{},c=(+p.correct||0)*2*(MP.dbl?2:1);
   D.coins+=c;
   const rk=[...mpPl(r)].sort((a,b)=>(+b[1].score||0)-(+a[1].score||0)).findIndex(([id])=>id===MP.pid)+1,np=mpPl(r).length;
   D.mp=D.mp||{coop:0,battle:0,wins:0,best:0};if(r.mode==='coop'){D.mp.coop=(D.mp.coop||0)+1;D.mp.best=Math.max(D.mp.best||0,+r.score||0);}else{D.mp.battle=(D.mp.battle||0)+1;if(rk===1&&np>1)D.mp.wins=(D.mp.wins||0)+1;}
   const nbd=BADGES.filter(b=>b.mp&&!D.badges.includes(b.id)&&b.ok());nbd.forEach(b=>D.badges.push(b.id));save(1);
-  MP.coinMsg=`🪙 你答啱 ${+p.correct||0} 題，得 ${c} 金幣`+(nbd.length?'<br>🏅 新徽章：'+nbd.map(b=>b.n).join('、')+'（商店有新嘢解鎖！）':'');
+  MP.coinMsg=`🪙 你答啱 ${+p.correct||0} 題，得 ${c} 金幣${MP.dbl?'（✨ 雙倍）':''}`+(nbd.length?'<br>🏅 新徽章：'+nbd.map(b=>b.n).join('、')+'（商店有新嘢解鎖！）':'');
   const asked=r.why==='lives'?Math.max(0,+r.answered||+r.qi||0):20;
   if(!U.guest)fb('runs/'+wkKey(),'POST',{rank:r.mode==='battle'?rk:0,n:np,who:uname(),cls:U.g+U.c,g:+r.g,mode:r.mode==='coop'?'組隊':'對戰',score:r.mode==='coop'?+r.score||0:+p.score||0,correct:+p.correct||0,total:asked,t:Date.now()}).then(rcClear).catch(e=>console.error(e));
   if(r.mode==='coop'){try{const o=await fb('teamBoard');const rows=Object.values(o||{}).filter(x=>x&&+x.g===+r.g&&(+x.t||0)>=(+A.resetAt||0)).sort((a,b)=>b.score-a.score).slice(0,5);
