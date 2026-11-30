@@ -1667,11 +1667,11 @@ function mpMenu(m=''){
   <div id="mpMsg" class="mt-3 mb-3">${m?`<div class="rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-extrabold text-base leading-relaxed px-3 py-3">${esc(m)}</div>`:''}</div>
   <div class="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-sm font-bold rounded-xl px-3 py-2">🔒 你係 P${mpG()}，連機只會出 P${mpG()} 題目</div>
   <ul class="text-xs text-[#5b6650] mt-3 space-y-1 leading-relaxed">
-   <li>🏃 20 題，每題之前大家都一齊跑同跳，去到安全區先答嗰一題</li>
+   <li>🏃 20 題，每題之前大家都一齊跑。幾多人就幾多條路，各跑各的，去到安全區先答嗰一題</li>
    <li>🤝 合作：輪流答，每人一題，全隊一個分數</li>
    <li>⚔️ 對戰：同一題一齊答，又快又啱分數更高</li>
    <li>📝 每局 20 題，全房題目一樣：第1–6題熱身關、第7–14題標準關、第15–20題大師關</li>
-   <li>💚 答錯唔扣分；撞到障礙先扣自己一條命。生命用完會變幽靈，仍然可以答題</li>
+   <li>💚 答錯唔扣分。每人 3 條命，同單人一樣，最後一條命撞沒就完局，唔使答滿 20 題</li>
    <li>👥 只限同年級（可以跨班），每房最多 4 人；房間閒置 10 分鐘會自動失效</li>
   </ul></div>`);
   $('mpX').onclick=mpQuit;
@@ -1754,7 +1754,7 @@ function mpTrack(seed,grade,qi){
 function mpTrackFor(r){const qi=+r.qi||0,key=(+r.seed||1)+':'+(+r.g||1)+':'+qi;if(!MP.track||MP.trackKey!==key){MP.trackKey=key;MP.track=mpTrack(+r.seed||1,+r.g||1,qi);}return MP.track;}
 function mpSample(track,elapsed){const n=track.dists.length-1,x=Math.max(0,Math.min(n,elapsed/track.dt)),i=Math.floor(x),j=Math.min(n,i+1),f=x-i;
   return {dist:track.dists[i]*(1-f)+track.dists[j]*f,speed:track.speeds[i]*(1-f)+track.speeds[j]*f};}
-function mpLane(i,n){if(n<=1)return 0;const span=n===2?.84:n===3?1.1:1.44;return -span/2+span*i/(n-1);}
+function mpLane(i,n){if(n<=1)return 0;const gap=2.15;return -gap*(n-1)/2+i*gap;}
 function mpSkinHex(id){const s=SKINS.find(x=>x.id===id);return s&&s.c||0x7d8b6a;}
 function mpNameTag(t,mine){const c=document.createElement('canvas');c.width=512;c.height=80;const x=c.getContext('2d');
   x.fillStyle=mine?'rgba(180,120,30,.94)':'rgba(59,70,50,.9)';x.beginPath();if(x.roundRect)x.roundRect(6,12,500,56,28);else x.rect(6,12,500,56);x.fill();
@@ -1790,7 +1790,7 @@ function mpShutdownVisual(){if(!MP||!MP.session)return;MP.session=false;MP.runni
   const coin=$('hudCoin');if(coin)coin.innerHTML='🪙 <span id="gcoin">0</span>';
   const who=$('mpWho');if(who){who.classList.add('hidden');who.textContent='';}
   ['hud','ctrl','qbox','pause'].forEach(id=>{const e=$(id);if(e)e.classList.add('hidden');});
-  mpUnbindLeave();$('mp').classList.remove('mp-live');$('mp').classList.add('ov');try{applyLook();}catch(e){console.error(e);}
+  mpClearPaths();mpUnbindLeave();$('mp').classList.remove('mp-live');$('mp').classList.add('ov');try{applyLook();}catch(e){console.error(e);}
 }
 function mpGone(){if(MP&&MP.gone)return;if(MP)MP.gone=true;mpShutdownVisual();if(MP)MP.room=null;mpChrome(false);
   mpShow('<div class="card p-5 mt-10 text-center pop"><div class="text-3xl">🚪</div><div class="font-bold my-3">房主已經解散咗房間</div><button id="mpX" class="btn w-full bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button></div>');
@@ -1832,12 +1832,12 @@ function mpPoseAll(dt,speed,brake){MP.ph=(MP.ph||0)+dt*Math.max(0,speed)*TAU/STE
     P.rig.scale.set(1,1-.21*(P.dk||0),1);P.root.position.x=P.lane||0;P.root.position.y=y;if(P.local)P.root.scale.set(1,1,1);
   });
 }
-function mpCam(dt,speed,y){const n=Math.max(1,mpPl(MP.room).length),pull=1+Math.max(0,n-2)*.08,tz=6.5*pull+Math.min(1,speed/26)*.45,sh=PS.shake||0;PS.shake=Math.max(0,sh-dt);
+function mpCam(dt,speed,y){const n=Math.max(1,mpPl(MP.room).length),span=n<=1?1.4:(n-1)*2.15+1.5,dist=Math.max(8.4,span/2/0.2),tz=dist+Math.min(.5,speed/40),sh=PS.shake||0;PS.shake=Math.max(0,sh-dt);
   cam.position.x+=(0-cam.position.x)*Math.min(1,dt*4)+(Math.random()-.5)*sh*.1;
-  cam.position.y+=(3.2+(y||0)*.25-cam.position.y)*Math.min(1,dt*6);
+  cam.position.y+=(2.2+dist*.16+(y||0)*.2-cam.position.y)*Math.min(1,dt*5);
   cam.position.z+=(tz-cam.position.z)*Math.min(1,dt*4);
-  const fov=58+Math.max(0,speed-9)*.35;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix();}
-  cam.lookAt(0,1.05,-12);wind(speed);
+  const fov=62+Math.max(0,speed-9)*.2;if(Math.abs(cam.fov-fov)>.05){cam.fov+=(fov-cam.fov)*Math.min(1,dt*5);cam.updateProjectionMatrix();}
+  cam.lookAt(0,.9,-10);wind(speed);
 }
 function mpJump(){const b=MP&&MP.body;if(!b||!MP.running)return;if(b.y<=0.001){b.vy=10.5;b.y=.001;b.duck=0;sfx('jump');mpSendPose(true);}else if(b.vy<0&&b.y<.9)b.jbuf=.15;}
 function mpDuck(){const b=MP&&MP.body;if(!b||!MP.running)return;b.duck=.7;b.jbuf=0;if(b.y>0)b.vy=-18;mpSendPose(true);}
@@ -1854,10 +1854,21 @@ function mpSendPose(force){if(!MP||!MP.body||!MP.code)return;if(!MP.running&&!fo
   const path='rooms/'+MP.code+'/mv/'+encodeURIComponent(MP.pid);
   fb(path,'PUT',{y,v,d,L}).catch(e=>console.error(e)).finally(()=>{if(!MP)return;MP.poseBusy=false;if(MP.poseDirty)mpSendPose(true);});
 }
-function mpBuildCourse(track){clearObs();MP.obs=[];track.spawns.forEach(s=>{const o=s.bird?birdMesh():s.pillar?pillarMesh(true,s.h):cactusMesh(.95);o.userData.bird=!!s.bird;o.position.x=0;o.position.z=s.z0;scene.add(o);obstacles.push(o);MP.obs.push({o,s});});MP.built=MP.room&&MP.room.runAt;}
-function mpHits(){const b=MP.body;if(!b||b.lives<=0||b.inv>0)return;
-  for(const it of MP.obs||[]){const o=it.o;if(o.userData.done)continue;if(Math.abs(o.position.z)<.7){const hit=o.userData.bird?b.duck<=0:b.y<1.3;
-    if(hit){o.userData.done=1;b.lives--;b.inv=1.3;PS.shake=.4;sfx('hit');flash(b.lives>0?'💥 撞到喇！':'👻 生命用完，變咗幽靈，仍然可以一齊去安全區答題','#dc2626');mpSendPose(true);mpHud();return;}}}
+function mpClearPaths(){(MP.paths||[]).forEach(m=>{scene.remove(m);if(m.geometry)m.geometry.dispose();});if(MP.pathMat){MP.pathMat.dispose();MP.pathMat=null;}MP.paths=[];if(typeof pathBand!=='undefined'&&pathBand)pathBand.visible=true;}
+function mpLayPaths(n){mpClearPaths();MP.pathMat=new THREE.MeshStandardMaterial({color:0xdfd5bf,roughness:1});MP.paths=[];
+  for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.35,300),MP.pathMat);m.rotation.x=-Math.PI/2;m.position.set(mpLane(i,n),.025,-100);m.receiveShadow=true;scene.add(m);MP.paths.push(m);}
+  if(pathBand)pathBand.visible=false;}
+function mpBuildCourse(track){clearObs();MP.obs=[];const n=Math.max(1,mpPl(MP.room).length);mpLayPaths(n);
+  track.spawns.forEach(s=>{for(let i=0;i<n;i++){const o=s.bird?birdMesh():s.pillar?pillarMesh(true,s.h):cactusMesh(.95);o.userData.bird=!!s.bird;o.userData.lane=i;o.position.x=mpLane(i,n);o.position.z=s.z0;scene.add(o);obstacles.push(o);MP.obs.push({o,s,lane:i});}});
+  MP.built=MP.room&&MP.room.runAt;}
+function mpHits(){const b=MP.body;if(!b||b.lives<=0||b.inv>0)return;const lane=Math.max(0,mpPl(MP.room).findIndex(([id])=>id===MP.pid));
+  for(const it of MP.obs||[]){const o=it.o;if(o.userData.lane!==lane||o.userData.done)continue;if(Math.abs(o.position.z)<.7){const hit=o.userData.bird?b.duck<=0:b.y<1.3;
+    if(hit){o.userData.done=1;b.lives--;b.inv=1.3;PS.shake=.4;sfx('hit');flash(b.lives>0?'💥 撞到喇！':'💥 生命用晒','#dc2626');mpSendPose(true);mpHud();if(b.lives<=0)mpLivesOut();return;}}}
+}
+async function mpLivesOut(){if(!MP||MP.outing)return;const r=MP.room;if(!r||r.state!=='play')return;MP.outing=true;
+  try{const fresh=await fb('rooms/'+MP.code);if(!MP||!fresh||fresh.state!=='play')return;
+    await fb('rooms/'+MP.code,'PATCH',{state:'end',why:'lives',whoOut:MP.pid,answered:Math.max(0,+fresh.qi||0),t:Date.now()});
+  }catch(e){console.error(e);if(MP)MP.outing=false;}
 }
 function mpRunFrame(dt){const r=MP.room,track=mpTrackFor(r);if(!track||!(+r.runAt))return;
   if(MP.built!==r.runAt){mpBuildCourse(track);MP.dist=0;MP.atSafe=false;MP.prevElapsed=0;if(MP.body){MP.body.y=0;MP.body.vy=0;MP.body.duck=0;MP.body.inv=0;MP.body.jbuf=0;}mpSendPose(true);}
@@ -1903,7 +1914,7 @@ function mpRender(){
     const ready=ps.length>=2||!!(U&&U.test);
     const startLabel=ready?'▶ 一齊起跑':'▶ 開始（最少2人）';
     const hint=ps.length>=4?'':ps.length>=2?`<div class="text-[11px] text-center text-gray-400 mt-1">仲可以加入，最多 4 人。房號 <b>${MP.code}</b></div>`:`<div class="text-xs text-center text-gray-500 mt-1">叫同學輸入房號 <b>${MP.code}</b> 加入</div>`;
-    h+=`<div class="font-bold mt-2">隊員（${ps.length}/4）</div>${list}<div class="text-xs text-center text-emerald-800 font-bold mt-2">每題大家都一齊跑去安全區，答完再跑下一題，總共 20 題</div>`+(host?`<button id="mpGo" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-2xl py-3" ${ready?'':'disabled style="opacity:.4"'}>${startLabel}</button>${hint}`:'<div class="text-center text-gray-500 mt-3">等房主開始…</div>');
+    h+=`<div class="font-bold mt-2">隊員（${ps.length}/4）</div>${list}<div class="text-xs text-center text-emerald-800 font-bold mt-2">每題大家都一齊跑去安全區，答完再跑下一題。每人 3 條命，撞完就完局，唔使答滿 20 題</div>`+(host?`<button id="mpGo" class="btn w-full mt-3 bg-emerald-600 text-white font-bold rounded-2xl py-3" ${ready?'':'disabled style="opacity:.4"'}>${startLabel}</button>${hint}`:'<div class="text-center text-gray-500 mt-3">等房主開始…</div>');
     mpChrome(false);
   }else if(r.state==='play'&&mpHasQ(r)){
     mpEnsureSession();if(MP.body){MP.body.y=0;MP.body.vy=0;MP.body.duck=0;}MP.running=false;$('ctrl').classList.add('hidden');mpHud();
@@ -1922,7 +1933,8 @@ function mpRender(){
   }else if(r.state==='end'){
     mpShutdownVisual();mpChrome(false);
     const ps2=[...ps].sort((a,b)=>r.mode==='battle'?(+b[1].score||0)-(+a[1].score||0):(+b[1].correct||0)-(+a[1].correct||0));
-    h+=`<div class="text-center text-4xl mt-2">🏁</div>`+(r.mode==='coop'?`<div class="text-center text-2xl font-black">全隊 ${+r.score||0} 分</div><div class="text-xs text-center text-gray-500">已計完成20題＋10分${ps.every(([,p])=>(+p.correct||0)>0)?'、全員都答啱過＋5分':''}</div>`:'<div class="text-center text-2xl font-black">對戰結果</div>')+
+    const livesOut=r.why==='lives',doneN=livesOut?Math.max(0,+r.answered||+r.qi||0):20,outName=shortWho(((r.players||{})[r.whoOut]||{}).name||'');
+    h+=livesOut?`<div class="text-center text-4xl mt-2">💥</div><div class="text-center text-2xl font-black">生命用晒</div><div class="text-xs text-center text-gray-500">${outName?esc(outName)+' 撞到最後一條命。':''}同單人一樣，3 條命用完就完局，已答 ${doneN} 題，唔使答滿 20 題。</div>`:(`<div class="text-center text-4xl mt-2">🏁</div>`+(r.mode==='coop'?`<div class="text-center text-2xl font-black">全隊 ${+r.score||0} 分</div><div class="text-xs text-center text-gray-500">已計完成20題＋10分${ps.every(([,p])=>(+p.correct||0)>0)?'、全員都答啱過＋5分':''}</div>`:'<div class="text-center text-2xl font-black">對戰結果</div>'))+
     `<div class="mt-2">${ps2.map(([id,p],i)=>`<div class="flex justify-between gap-2 border-b py-2 ${id===me?'font-bold':''}"><span class="min-w-0">${r.mode==='battle'?(['🥇','🥈','🥉'][i]||i+1)+' ':''}${esc(shortWho(p.name))}</span><span class="shrink-0">答啱 ${+p.correct||0}${r.mode==='battle'?'・'+(+p.score||0)+' 分':''}</span></div>`).join('')}</div>
     <div class="text-center text-amber-700 font-bold mt-2">${MP.coinMsg||''}</div><div class="text-sm mt-3">${MP.tb||''}</div><button id="mpBack" class="btn w-full mt-3 bg-[#3b4632] text-white font-bold rounded-2xl py-3">返主頁</button>`;
   }
@@ -1971,7 +1983,8 @@ async function mpFinish(){
   D.mp=D.mp||{coop:0,battle:0,wins:0,best:0};if(r.mode==='coop'){D.mp.coop=(D.mp.coop||0)+1;D.mp.best=Math.max(D.mp.best||0,+r.score||0);}else{D.mp.battle=(D.mp.battle||0)+1;if(rk===1&&np>1)D.mp.wins=(D.mp.wins||0)+1;}
   const nbd=BADGES.filter(b=>b.mp&&!D.badges.includes(b.id)&&b.ok());nbd.forEach(b=>D.badges.push(b.id));save(1);
   MP.coinMsg=`🪙 你答啱 ${+p.correct||0} 題，得 ${c} 金幣`+(nbd.length?'<br>🏅 新徽章：'+nbd.map(b=>b.n).join('、')+'（商店有新嘢解鎖！）':'');
-  if(!U.guest)fb('runs/'+wkKey(),'POST',{rank:r.mode==='battle'?rk:0,n:np,who:uname(),cls:U.g+U.c,g:+r.g,mode:r.mode==='coop'?'組隊':'對戰',score:r.mode==='coop'?+r.score||0:+p.score||0,correct:+p.correct||0,total:20,t:Date.now()}).then(rcClear).catch(e=>console.error(e));
+  const asked=r.why==='lives'?Math.max(0,+r.answered||+r.qi||0):20;
+  if(!U.guest)fb('runs/'+wkKey(),'POST',{rank:r.mode==='battle'?rk:0,n:np,who:uname(),cls:U.g+U.c,g:+r.g,mode:r.mode==='coop'?'組隊':'對戰',score:r.mode==='coop'?+r.score||0:+p.score||0,correct:+p.correct||0,total:asked,t:Date.now()}).then(rcClear).catch(e=>console.error(e));
   if(r.mode==='coop'){try{const o=await fb('teamBoard');const rows=Object.values(o||{}).filter(x=>x&&+x.g===+r.g&&(+x.t||0)>=(+A.resetAt||0)).sort((a,b)=>b.score-a.score).slice(0,5);
     MP.tb=`<div class="font-bold">🏆 P${+r.g} 組隊排行榜</div>`+(rows.map((x,i)=>`<div class="flex justify-between gap-2 border-b py-1"><span class="min-w-0">${i+1}. ${esc(shortWho(x.names))}</span><b class="shrink-0">${+x.score||0}</b></div>`).join('')||'<div class="text-gray-400">未有紀錄</div>');}catch(e){console.error(e);}}
   if(MP)mpRender();
